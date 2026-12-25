@@ -1,0 +1,227 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isNonAnonymousUser() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isValidColor(color) {
+      return color in [
+        'gold',
+        'crimson',
+        'cyan',
+        'emerald',
+        'violet',
+        'rose',
+        'amber',
+        'silver'
+      ];
+    }
+
+    function isValidShape(shape) {
+      return shape in [
+        'peony',
+        'starburst',
+        'willow',
+        'ring',
+        'heart',
+        'chrysanthemum'
+      ];
+    }
+
+    function skyPath(skyId) {
+      return /databases/$(database)/documents/skies/$(skyId);
+    }
+
+    function skyExists(skyId) {
+      return exists(skyPath(skyId));
+    }
+
+    function getSky(skyId) {
+      return get(skyPath(skyId)).data;
+    }
+
+    // ------------------------------------------------------------------
+    // Skies (metadata only — unguessable skyId acts as share capability)
+    // ------------------------------------------------------------------
+    match /skies/{skyId} {
+      // Anyone with the exact hard-to-guess link can load a single sky.
+      allow get: if true;
+
+      // Prevent listing/enumerating other people's skies.
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+
+      allow create: if isNonAnonymousUser()
+        && skyId.size() >= 16
+        && skyId.size() <= 64
+        && request.resource.data.keys().hasOnly([
+          'ownerUid',
+          'name',
+          'timeZone',
+          'unlockAt',
+          'year',
+          'active',
+          'createdAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.timeZone is string
+        && request.resource.data.timeZone.size() >= 1
+        && request.resource.data.timeZone.size() <= 64
+        && request.resource.data.unlockAt is timestamp
+        && request.resource.data.unlockAt > request.time
+        && request.resource.data.year is int
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time;
+
+      // Owner can rename or pause their sky, but can NEVER alter unlockAt,
+      // timeZone, year, or ownerUid (prevents bypassing the midnight seal).
+      allow update: if isOwner(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.unlockAt == resource.data.unlockAt
+        && request.resource.data.timeZone == resource.data.timeZone
+        && request.resource.data.year == resource.data.year
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.active is bool;
+
+      allow delete: if isOwner(resource.data.ownerUid);
+
+      // ----------------------------------------------------------------
+      // Rockets (PUBLIC visual firework data — strictly NO wish text)
+      // ----------------------------------------------------------------
+      match /rockets/{rocketId} {
+        allow get, list: if true;
+
+        allow create: if skyExists(skyId)
+          && getSky(skyId).active == true
+          && request.time < getSky(skyId).unlockAt
+          && rocketId.size() >= 8
+          && rocketId.size() <= 64
+          && request.resource.data.keys().hasOnly([
+            'nickname',
+            'color',
+            'shape',
+            'slotSeed',
+            'lit',
+            'litAt',
+            'reported',
+            'createdAt'
+          ])
+          && request.resource.data.nickname is string
+          && request.resource.data.nickname.size() >= 1
+          && request.resource.data.nickname.size() <= 30
+          && isValidColor(request.resource.data.color)
+          && isValidShape(request.resource.data.shape)
+          && request.resource.data.slotSeed is int
+          && request.resource.data.lit == false
+          && request.resource.data.litAt == null
+          && request.resource.data.reported == false
+          && request.resource.data.createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/skies/$(skyId)/wishes/$(rocketId));
+
+        // Owner may flip `lit` only at/after midnight, or flag `reported`.
+        allow update: if skyExists(skyId)
+          && isOwner(getSky(skyId).ownerUid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['lit', 'litAt', 'reported'])
+          && request.resource.data.lit is bool
+          && request.resource.data.reported is bool
+          && (
+            request.resource.data.lit == resource.data.lit
+            || (request.resource.data.lit == true && request.time >= getSky(skyId).unlockAt)
+          );
+
+        // Owner may delete a rocket anytime (before or after midnight).
+        allow delete: if skyExists(skyId)
+          && isOwner(getSky(skyId).ownerUid);
+      }
+
+      // ----------------------------------------------------------------
+      // Wishes (PRIVATE sealed wish text — server-enforced midnight lock)
+      // ----------------------------------------------------------------
+      match /wishes/{rocketId} {
+        // MIDNIGHT SEAL: Nobody — including the owner — can read before unlockAt.
+        // Uses Firestore server clock (`request.time`), impossible to spoof client-side.
+        allow get, list: if isOwner(resource.data.ownerUid)
+          && request.time >= resource.data.unlockAt;
+
+        // Visitors may seal a new wish before midnight with exact parent unlockAt.
+        allow create: if skyExists(skyId)
+          && getSky(skyId).active == true
+          && request.time < getSky(skyId).unlockAt
+          && rocketId.size() >= 8
+          && rocketId.size() <= 64
+          && request.resource.data.keys().hasOnly([
+            'message',
+            'ownerUid',
+            'unlockAt',
+            'createdAt'
+          ])
+          && request.resource.data.message is string
+          && request.resource.data.message.size() >= 1
+          && request.resource.data.message.size() <= 500
+          && request.resource.data.ownerUid == getSky(skyId).ownerUid
+          && request.resource.data.unlockAt == getSky(skyId).unlockAt
+          && request.resource.data.createdAt == request.time;
+
+        // Wishes are immutable once sealed.
+        allow update: if false;
+
+        // Owner may delete a wish anytime (without needing to read it).
+        allow delete: if isOwner(resource.data.ownerUid);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Abuse / Moderation Reports (write-only for sky owners)
+    // ------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow create: if isNonAnonymousUser()
+        && request.resource.data.keys().hasOnly([
+          'skyId',
+          'rocketId',
+          'ownerUid',
+          'reason',
+          'status',
+          'createdAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.skyId is string
+        && skyExists(request.resource.data.skyId)
+        && getSky(request.resource.data.skyId).ownerUid == request.auth.uid
+        && request.resource.data.rocketId is string
+        && request.resource.data.rocketId.size() >= 8
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 3
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+
+      allow read, update, delete: if false;
+    }
+
+    // Default deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

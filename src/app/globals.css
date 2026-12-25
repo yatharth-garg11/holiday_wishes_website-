@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+:root {
+  --mw-navy-deep: #050814;
+  --mw-navy-mid: #0c1430;
+  --mw-navy-soft: #16224b;
+  --mw-horizon: #2e243e;
+  --mw-gold: #f5d076;
+  --mw-gold-deep: #cfa23f;
+  --mw-ivory: #f8f5ee;
+  --mw-slate: #9eb0d1;
+  --mw-glass: rgba(12, 20, 48, 0.72);
+  --mw-border: rgba(245, 208, 118, 0.22);
+}
+
+@theme inline {
+  --color-background: var(--mw-navy-deep);
+  --color-foreground: var(--mw-ivory);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+}
+
+html,
+body {
+  background-color: var(--mw-navy-deep);
+  color: var(--mw-ivory);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-playfair), ui-serif, Georgia, serif;
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes rocketSway {
+  0%, 100% {
+    transform: translate(-50%, 0px) rotate(var(--rocket-tilt, 0deg));
+  }
+  50% {
+    transform: translate(-50%, -7px) rotate(calc(var(--rocket-tilt, 0deg) * -0.7));
+  }
+}
+
+@keyframes fuseSpark {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes rocketLaunch {
+  0% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -260px) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes sheetSlideUp {
+  0% {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes goldShimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--tw-dur, 4s) ease-in-out var(--tw-delay, 0s) infinite;
+}
+
+.animate-rocket-sway {
+  animation: rocketSway var(--sway-dur, 5.2s) ease-in-out var(--sway-delay, 0s) infinite;
+}
+
+.animate-fuse-spark {
+  animation: fuseSpark 1.1s ease-in-out infinite;
+}
+
+.animate-rocket-launch {
+  animation: rocketLaunch 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gold-shimmer-text {
+  background: linear-gradient(
+    90deg,
+    #e5bc59 0%,
+    #fff1c2 45%,
+    #f5d076 60%,
+    #d4a23c 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 6s linear infinite;
+}
+
+.glass-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 26, 62, 0.84) 0%,
+    rgba(8, 13, 33, 0.9) 100%
+  );
+  border: 1px solid rgba(245, 208, 118, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+/* Respect user's reduced-motion preference globally. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle,
+  .animate-rocket-sway,
+  .animate-fuse-spark,
+  .animate-rocket-launch,
+  .animate-sheet-up,
+  .gold-shimmer-text {
+    animation: none !important;
+  }
+
+  .animate-rocket-sway {
+    transform: translate(-50%, 0) rotate(var(--rocket-tilt, 0deg));
+  }
+
+  .gold-shimmer-text {
+    color: #f5d076;
+    background: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
