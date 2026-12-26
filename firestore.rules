@@ -71,6 +71,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'ownerUid',
           'name',
+          'shareCode',
           'timeZone',
           'unlockAt',
           'year',
@@ -81,6 +82,13 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 60
+        && (
+          !('shareCode' in request.resource.data)
+          || (
+            request.resource.data.shareCode is string
+            && request.resource.data.shareCode.matches('^[0-9]{4}$')
+          )
+        )
         && request.resource.data.timeZone is string
         && request.resource.data.timeZone.size() >= 1
         && request.resource.data.timeZone.size() <= 64
@@ -91,13 +99,17 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       // Owner can rename or pause their sky, but can NEVER alter unlockAt,
-      // timeZone, year, or ownerUid (prevents bypassing the midnight seal).
+      // timeZone, year, shareCode, or ownerUid (prevents bypassing the midnight seal).
       allow update: if isOwner(resource.data.ownerUid)
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.unlockAt == resource.data.unlockAt
         && request.resource.data.timeZone == resource.data.timeZone
         && request.resource.data.year == resource.data.year
         && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          !('shareCode' in resource.data)
+          || request.resource.data.shareCode == resource.data.shareCode
+        )
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 60
@@ -189,6 +201,36 @@ service cloud.firestore {
         // Owner may delete a wish anytime (without needing to read it).
         allow delete: if isOwner(resource.data.ownerUid);
       }
+    }
+
+    // ------------------------------------------------------------------
+    // 4-digit Sky Share Codes (lookup only — no listing/enumeration)
+    // ------------------------------------------------------------------
+    match /skyCodes/{code} {
+      // Anyone with an exact 4-digit code can resolve its skyId.
+      allow get: if code.matches('^[0-9]{4}$');
+
+      // Prevent dumping/enumerating all active sky codes.
+      allow list: if false;
+
+      allow create: if isNonAnonymousUser()
+        && code.matches('^[0-9]{4}$')
+        && !exists(/databases/$(database)/documents/skyCodes/$(code))
+        && request.resource.data.keys().hasOnly([
+          'skyId',
+          'ownerUid',
+          'createdAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.skyId is string
+        && request.resource.data.skyId.size() >= 16
+        && request.resource.data.skyId.size() <= 64
+        && existsAfter(/databases/$(database)/documents/skies/$(request.resource.data.skyId))
+        && getAfter(/databases/$(database)/documents/skies/$(request.resource.data.skyId)).data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isOwner(resource.data.ownerUid);
     }
 
     // ------------------------------------------------------------------

@@ -23,22 +23,22 @@ export function DemoToolbar({
   onReset,
 }: DemoToolbarProps) {
   return (
-    <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#f5d076]/28 bg-[#080f27]/85 px-2 py-1 text-[10px] font-semibold text-[#dbe4f5] shadow-lg backdrop-blur-md">
-      <span className="px-1.5 uppercase tracking-[0.14em] text-[#f5d076]">Demo</span>
+    <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#a855f7]/35 bg-[#0a0724]/85 px-2.5 py-1 text-[10px] font-semibold text-[#e2e0f8] shadow-[0_6px_24px_rgba(0,0,0,0.45),0_0_20px_rgba(124,58,237,0.18)] backdrop-blur-md">
+      <span className="px-1.5 uppercase tracking-[0.16em] text-[#7dd3fc]">Demo</span>
 
       <button
         type="button"
         onClick={() => onToggleRole(demoRole === "owner" ? "visitor" : "owner")}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition active:scale-95 ${
           demoRole === "owner"
-            ? "bg-[#f5d076]/20 text-[#fff1c2]"
-            : "bg-white/8 text-[#c9d6ef]"
+            ? "border border-[#a855f7]/50 bg-[#a855f7]/25 text-[#f3e8ff] shadow-[0_0_12px_rgba(168,85,247,0.3)]"
+            : "border border-transparent bg-white/8 text-[#c9cceb] hover:bg-white/14"
         }`}
         aria-label="Toggle between visitor and owner view"
       >
         {demoRole === "owner" ? (
           <>
-            <UserCheck className="h-3 w-3 text-[#f5d076]" />
+            <UserCheck className="h-3 w-3 text-[#d8b4fe]" />
             Owner
           </>
         ) : (
@@ -52,16 +52,16 @@ export function DemoToolbar({
       <button
         type="button"
         onClick={() => onToggleMidnight(!demoMidnight)}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition active:scale-95 ${
           demoMidnight
-            ? "bg-emerald-500/25 text-emerald-100"
-            : "bg-white/8 text-[#c9d6ef]"
+            ? "border border-[#38bdf8]/55 bg-[#0ea5e9]/25 text-[#e0f2fe] shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+            : "border border-transparent bg-white/8 text-[#c9cceb] hover:bg-white/14"
         }`}
         aria-label="Toggle between before midnight and at midnight"
       >
         {demoMidnight ? (
           <>
-            <Sparkles className="h-3 w-3 text-emerald-300" />
+            <Sparkles className="h-3 w-3 text-[#7dd3fc]" />
             Midnight
           </>
         ) : (
@@ -76,7 +76,7 @@ export function DemoToolbar({
         type="button"
         onClick={onReset}
         title="Reset demo rockets"
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/6 text-[#9eb0d1] transition hover:bg-white/14 hover:text-white"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/8 text-[#a6abcf] transition hover:bg-[#a855f7]/25 hover:text-white active:scale-95"
         aria-label="Reset demo sky"
       >
         <RotateCcw className="h-3 w-3" />

@@ -29,7 +29,7 @@ export function WishComposerModal({
   onClose,
   onSubmitWish,
 }: WishComposerModalProps) {
-  const [color, setColor] = useState<FireworkColor>("gold");
+  const [color, setColor] = useState<FireworkColor>("violet");
   const [shape, setShape] = useState<FireworkShape>("chrysanthemum");
   const [nickname, setNickname] = useState("");
   const [message, setMessage] = useState("");
@@ -127,7 +127,7 @@ export function WishComposerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#02040a]/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#02010a]/78 backdrop-blur-md sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="composer-title"
@@ -135,29 +135,29 @@ export function WishComposerModal({
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="animate-sheet-up glass-panel safe-pb flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-b-0 sm:rounded-3xl sm:border-b">
+      <div className="animate-sheet-up glass-panel safe-pb flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-[#a855f7]/35 border-b-0 sm:rounded-3xl sm:border-b">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#f5d076]/15 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#a855f7]/20 px-5 py-3.5 sm:px-6">
           <div>
-            <h2 id="composer-title" className="font-display text-lg font-semibold text-[#fbe9b3]">
+            <h2 id="composer-title" className="font-display text-lg font-semibold text-[#f4f2ff]">
               Send a Firework Wish
             </h2>
-            <p className="text-[11px] text-[#9eb0d1]">For {sky.name} · No account needed</p>
+            <p className="text-[11px] text-[#9ea3c9]">For {sky.name} · No account needed</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-[#c8d4ec] transition hover:bg-white/10 hover:text-white"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#a855f7]/25 bg-white/5 text-[#c8cbe8] transition hover:border-[#38bdf8]/60 hover:bg-white/12 hover:text-white"
             aria-label="Close composer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
           {/* Live Firework Preview Stage */}
-          <div className="relative h-28 overflow-hidden rounded-2xl border border-[#f5d076]/20 bg-gradient-to-b from-[#060b1f] via-[#0d173b] to-[#1a1f3d]">
+          <div className="relative h-28 overflow-hidden rounded-2xl border border-[#a855f7]/30 bg-gradient-to-b from-[#060419] via-[#110c38] to-[#0f1f4a] shadow-[inset_0_0_28px_rgba(124,58,237,0.18)]">
             <FireworkCanvas ref={previewRef} className="absolute inset-0" />
             <div className="relative z-10 flex h-full items-center gap-4 px-4">
               <div className="flex flex-col items-center">
@@ -170,13 +170,13 @@ export function WishComposerModal({
                 />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f5d076]/85">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc]">
                   Preview
                 </p>
-                <p className="truncate font-display text-base font-semibold text-[#fff4d2]">
+                <p className="truncate font-display text-base font-semibold text-[#f8f6ff]">
                   {palette.label}
                 </p>
-                <p className="text-xs text-[#b7c6e4]">
+                <p className="text-xs text-[#b4b9db]">
                   {FIREWORK_SHAPES.find((s) => s.id === shape)?.label} burst
                 </p>
               </div>
@@ -186,16 +186,16 @@ export function WishComposerModal({
               onClick={() =>
                 previewRef.current?.launchBurst({ x: 0.68, y: 0.5, color, shape, scale: 0.72 })
               }
-              className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#080f27]/75 px-2.5 py-1 text-[10px] font-semibold text-[#f8e7b2] backdrop-blur hover:bg-[#142252]"
+              className="btn-ghost-glow absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#e0f2fe]"
             >
-              <Sparkles className="h-3 w-3" />
+              <Sparkles className="h-3 w-3 text-[#38bdf8]" />
               Replay
             </button>
           </div>
 
           {/* Color picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b7c6e4]">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]">
               Firework Color
             </label>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -210,8 +210,8 @@ export function WishComposerModal({
                     aria-pressed={selected}
                     className={`flex h-10 items-center justify-center rounded-xl border transition active:scale-95 ${
                       selected
-                        ? "border-[#fff2c2] bg-white/12 shadow-[0_0_16px_rgba(245,208,118,0.35)]"
-                        : "border-white/10 bg-white/5 hover:border-white/25"
+                        ? "border-[#38bdf8] bg-[#a855f7]/20 shadow-[0_0_18px_rgba(56,189,248,0.4)]"
+                        : "border-white/10 bg-white/5 hover:border-[#a855f7]/45"
                     }`}
                   >
                     <span
@@ -229,7 +229,7 @@ export function WishComposerModal({
 
           {/* Shape picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b7c6e4]">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]">
               Burst Shape
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -241,15 +241,15 @@ export function WishComposerModal({
                     type="button"
                     onClick={() => setShape(s.id)}
                     aria-pressed={selected}
-                    className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-center transition active:scale-95 ${
+                    className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-center transition active:scale-95 ${
                       selected
-                        ? "border-[#f5d076]/75 bg-[#f5d076]/14 text-[#fff3c4]"
-                        : "border-white/10 bg-white/4 text-[#b7c6e4] hover:border-white/25"
+                        ? "border-[#38bdf8]/75 bg-gradient-to-b from-[#a855f7]/22 to-[#0ea5e9]/16 text-[#f0f9ff] shadow-[0_0_18px_rgba(124,58,237,0.28)]"
+                        : "border-white/10 bg-white/4 text-[#b4b9db] hover:border-[#a855f7]/40 hover:bg-white/8"
                     }`}
                   >
                     <ShapeIcon
                       shape={s.id}
-                      color={selected ? palette.primary : "#9eb0d1"}
+                      color={selected ? palette.primary : "#969bc2"}
                       accent={selected ? palette.secondary : "#e2e8f0"}
                       className="h-6 w-6"
                     />
@@ -265,11 +265,11 @@ export function WishComposerModal({
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="wish-nickname"
-                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b7c6e4]"
+                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
               >
                 Your Nickname
               </label>
-              <span className="text-[11px] text-[#8fa1c4]">
+              <span className="text-[11px] tabular-nums text-[#8a90b8]">
                 {nickname.length}/{MAX_NICKNAME_LENGTH}
               </span>
             </div>
@@ -282,7 +282,7 @@ export function WishComposerModal({
               placeholder="e.g. Aarav, Mom, Rooftop Crew"
               required
               autoComplete="nickname"
-              className="w-full rounded-xl border border-white/15 bg-[#060b1f]/80 px-3.5 py-2.5 text-sm text-[#f8f5ee] placeholder-[#6e80a3] outline-none transition focus:border-[#f5d076]/65 focus:ring-2 focus:ring-[#f5d076]/20"
+              className="w-full rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
             />
           </div>
 
@@ -291,13 +291,13 @@ export function WishComposerModal({
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="wish-message"
-                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b7c6e4]"
+                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
               >
                 Private New Year Wish
               </label>
               <span
                 className={`text-[11px] tabular-nums ${
-                  remainingChars < 40 ? "text-amber-300" : "text-[#8fa1c4]"
+                  remainingChars < 40 ? "text-amber-300" : "text-[#8a90b8]"
                 }`}
               >
                 {remainingChars} left
@@ -311,7 +311,7 @@ export function WishComposerModal({
               rows={4}
               placeholder="Write a warm wish for 2027… Only the sky owner can burst and read this at midnight."
               required
-              className="w-full resize-none rounded-xl border border-white/15 bg-[#060b1f]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[#f8f5ee] placeholder-[#6e80a3] outline-none transition focus:border-[#f5d076]/65 focus:ring-2 focus:ring-[#f5d076]/20"
+              className="w-full resize-none rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm leading-relaxed text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
             />
           </div>
 
@@ -329,11 +329,11 @@ export function WishComposerModal({
           </div>
 
           {/* Midnight seal reassurance */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#f5d076]/18 bg-[#f5d076]/8 px-3.5 py-2.5 text-[11px] leading-relaxed text-[#dfd6be]">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f5d076]" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#a855f7]/25 bg-[#120d36]/65 px-3.5 py-2.5 text-[11px] leading-relaxed text-[#c9cceb]">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c084fc]" />
             <span>
               Your message is stored separately and sealed until{" "}
-              <strong className="font-semibold text-[#fff1c2]">
+              <strong className="font-semibold text-[#7dd3fc]">
                 {formatUnlockDateLabel(sky.unlockAtMs, sky.timeZone)}
               </strong>
               . Nobody—not even the owner—can peek before midnight.
@@ -352,7 +352,7 @@ export function WishComposerModal({
           <button
             type="submit"
             disabled={submitting || cooldownSec > 0}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#e6b94c] via-[#f8db84] to-[#e0af3c] px-5 py-3.5 text-sm font-bold text-[#090f24] shadow-[0_10px_28px_rgba(245,208,118,0.28)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-electric flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             {submitting

@@ -14,10 +14,10 @@ import {
 } from "firebase/firestore";
 import { getFirebaseServices } from "./firebase/client";
 import { isFirebaseConfigured } from "./firebase/config";
-import { createInitialDemoData, DEMO_SKY_ID } from "./mockData";
+import { createInitialDemoData, DEMO_SKY_CODE, DEMO_SKY_ID } from "./mockData";
 import { getMidnightUtcMs, getNextNewYear } from "./time";
 import type { CreateWishInput, FireworkColor, FireworkShape, Rocket, Sky, Wish } from "./types";
-import { generateRocketId, generateSkyId } from "./validation";
+import { generateRocketId, generateSkyCode, generateSkyId, skyCodeSchema } from "./validation";
 
 const DEMO_STORE_KEY = "mw_demo_state_v1";
 
@@ -36,6 +36,10 @@ function loadDemoState(): DemoState {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState;
       if (parsed?.sky?.id && Array.isArray(parsed.rockets) && parsed.wishes) {
+        if (!parsed.sky.shareCode) {
+          parsed.sky.shareCode = DEMO_SKY_CODE;
+          saveDemoState(parsed);
+        }
         return parsed;
       }
     }
@@ -80,6 +84,7 @@ function mapDocToSky(id: string, data: Record<string, unknown>): Sky {
     id,
     ownerUid: String(data.ownerUid ?? ""),
     name: String(data.name ?? "Untitled Sky"),
+    shareCode: typeof data.shareCode === "string" ? data.shareCode : undefined,
     timeZone: String(data.timeZone ?? "UTC"),
     unlockAtMs: tsToMs(data.unlockAt, Date.now() + 86_400_000),
     year: Number(data.year ?? new Date().getUTCFullYear() + 1),
@@ -103,6 +108,23 @@ function mapDocToRocket(skyId: string, id: string, data: Record<string, unknown>
   };
 }
 
+async function allocateUniqueSkyCode(
+  db: ReturnType<typeof getFirebaseServices> extends infer T
+    ? T extends { db: infer D }
+      ? D
+      : never
+    : never
+): Promise<string> {
+  const maxAttempts = 10;
+  for (let i = 0; i < maxAttempts; i += 1) {
+    const candidate = generateSkyCode();
+    if (candidate === DEMO_SKY_CODE) continue;
+    const snap = await getDoc(doc(db, "skyCodes", candidate));
+    if (!snap.exists()) return candidate;
+  }
+  throw new Error("Could not generate a unique 4-digit sky code. Please try again.");
+}
+
 export async function createSkyRecord(params: {
   ownerUid: string;
   name: string;
@@ -117,15 +139,23 @@ export async function createSkyRecord(params: {
     throw new Error("Firebase is not configured yet. Try Demo Mode to preview everything.");
   }
 
+  const shareCode = await allocateUniqueSkyCode(services.db);
   const skyRef = doc(services.db, "skies", skyId);
+  const codeRef = doc(services.db, "skyCodes", shareCode);
   const batch = writeBatch(services.db);
   batch.set(skyRef, {
     ownerUid: params.ownerUid,
     name: params.name,
+    shareCode,
     timeZone: params.timeZone,
     unlockAt: Timestamp.fromMillis(unlockAtMs),
     year,
     active: true,
+    createdAt: serverTimestamp(),
+  });
+  batch.set(codeRef, {
+    skyId,
+    ownerUid: params.ownerUid,
     createdAt: serverTimestamp(),
   });
   await batch.commit();
@@ -134,12 +164,39 @@ export async function createSkyRecord(params: {
     id: skyId,
     ownerUid: params.ownerUid,
     name: params.name,
+    shareCode,
     timeZone: params.timeZone,
     unlockAtMs,
     year,
     createdAtMs: Date.now(),
     active: true,
   };
+}
+
+/**
+ * Resolves a 4-digit numeric code (e.g. "4829" or demo "2027") into its skyId.
+ * Returns null if the code does not match any active sky.
+ */
+export async function resolveSkyIdByCode(rawCode: string): Promise<string | null> {
+  const parsed = skyCodeSchema.safeParse(rawCode);
+  if (!parsed.success) return null;
+  const code = parsed.data;
+
+  if (code === DEMO_SKY_CODE) {
+    return DEMO_SKY_ID;
+  }
+
+  if (!isFirebaseConfigured()) {
+    return null;
+  }
+
+  const services = getFirebaseServices();
+  if (!services) return null;
+
+  const snap = await getDoc(doc(services.db, "skyCodes", code));
+  if (!snap.exists()) return null;
+  const skyId = snap.data().skyId;
+  return typeof skyId === "string" && skyId.length >= 8 ? skyId : null;
 }
 
 export async function fetchOwnerSkies(ownerUid: string): Promise<Sky[]> {
@@ -390,8 +447,15 @@ export async function reportRocketWish(params: {
   await batch.commit();
 }
 
-export async function deleteSkyRecord(skyId: string): Promise<void> {
+export async function deleteSkyRecord(skyId: string, shareCode?: string): Promise<void> {
   const services = getFirebaseServices();
   if (!services) throw new Error("Database connection unavailable.");
+  if (shareCode) {
+    const batch = writeBatch(services.db);
+    batch.delete(doc(services.db, "skies", skyId));
+    batch.delete(doc(services.db, "skyCodes", shareCode));
+    await batch.commit();
+    return;
+  }
   await deleteDoc(doc(services.db, "skies", skyId));
 }

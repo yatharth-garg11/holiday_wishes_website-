@@ -6,8 +6,8 @@ interface CitySkylineProps {
 }
 
 /**
- * Original layered SVG city skyline silhouette with an Art-Deco central clock tower,
- * subtle rooftop antennas, warm amber windows, and a shimmering horizon line.
+ * Layered cinematic SVG city skyline silhouette with an Art-Deco central clock tower,
+ * antenna beacons, electric-blue & violet illuminated windows, and a luminous horizon line.
  */
 export function CitySkyline({ isMidnight = false, className = "" }: CitySkylineProps) {
   return (
@@ -23,18 +23,26 @@ export function CitySkyline({ isMidnight = false, className = "" }: CitySkylineP
       >
         <defs>
           <linearGradient id="skylineBack" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#162044" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#0b1128" stopOpacity="0.98" />
+            <stop offset="0%" stopColor="#1b1444" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#09071f" stopOpacity="0.98" />
           </linearGradient>
           <linearGradient id="skylineFront" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0c132d" />
-            <stop offset="100%" stopColor="#050814" />
+            <stop offset="0%" stopColor="#0d0a29" />
+            <stop offset="100%" stopColor="#04030c" />
           </linearGradient>
           <radialGradient id="clockGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFF0B8" stopOpacity={isMidnight ? "0.95" : "0.65"} />
-            <stop offset="60%" stopColor="#F5C45E" stopOpacity={isMidnight ? "0.35" : "0.18"} />
-            <stop offset="100%" stopColor="#F5C45E" stopOpacity="0" />
+            <stop offset="0%" stopColor="#E0F2FE" stopOpacity={isMidnight ? "0.95" : "0.72"} />
+            <stop offset="52%" stopColor="#38BDF8" stopOpacity={isMidnight ? "0.42" : "0.22"} />
+            <stop offset="78%" stopColor="#A855F7" stopOpacity={isMidnight ? "0.22" : "0.1"} />
+            <stop offset="100%" stopColor="#A855F7" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id="horizonGlow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#A855F7" stopOpacity="0" />
+            <stop offset="28%" stopColor="#A855F7" stopOpacity="0.45" />
+            <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.7" />
+            <stop offset="72%" stopColor="#A855F7" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         {/* Distant softer ridge of towers */}
@@ -49,88 +57,86 @@ export function CitySkyline({ isMidnight = false, className = "" }: CitySkylineP
           fill="url(#skylineFront)"
         />
 
-        {/* Antenna spires */}
-        <rect x="167" y="64" width="1.8" height="24" fill="#18244d" />
-        <circle cx="167.9" cy="63" r="1.8" fill="#F5D076" fillOpacity="0.8" />
-        <rect x="530" y="62" width="1.8" height="24" fill="#18244d" />
-        <circle cx="530.9" cy="61" r="1.8" fill="#FF7B8E" fillOpacity="0.75" />
-        <rect x="660" y="70" width="1.5" height="22" fill="#18244d" />
-        <circle cx="660.75" cy="69" r="1.6" fill="#F5D076" fillOpacity="0.75" />
+        {/* Antenna spires with neon beacons */}
+        <rect x="167" y="64" width="1.8" height="24" fill="#231c59" />
+        <circle cx="167.9" cy="63" r="2" fill="#38BDF8" fillOpacity="0.92" />
+        <rect x="530" y="62" width="1.8" height="24" fill="#231c59" />
+        <circle cx="530.9" cy="61" r="2" fill="#C084FC" fillOpacity="0.9" />
+        <rect x="660" y="70" width="1.5" height="22" fill="#231c59" />
+        <circle cx="660.75" cy="69" r="1.8" fill="#38BDF8" fillOpacity="0.88" />
 
         {/* Central Art-Deco Clock Tower face */}
-        <circle cx="400" cy="70" r="24" fill="url(#clockGlow)" />
+        <circle cx="400" cy="70" r="28" fill="url(#clockGlow)" />
         <circle
           cx="400"
           cy="70"
           r="10.5"
-          fill="#FFF3C7"
-          fillOpacity={isMidnight ? "0.96" : "0.84"}
-          stroke="#D4A23C"
+          fill="#E0F2FE"
+          fillOpacity={isMidnight ? "0.98" : "0.88"}
+          stroke="#A855F7"
           strokeWidth="1.6"
         />
         {/* Clock hands — pointing at 12:00 at midnight, 11:58 before */}
-        <line x1="400" y1="70" x2="400" y2="62.5" stroke="#182040" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="400" y1="70" x2="400" y2="62.5" stroke="#0d0a29" strokeWidth="1.5" strokeLinecap="round" />
         <line
           x1="400"
           y1="70"
           x2={isMidnight ? "400" : "396.5"}
           y2={isMidnight ? "61.5" : "63"}
-          stroke="#182040"
+          stroke="#0d0a29"
           strokeWidth="1.2"
           strokeLinecap="round"
         />
-        <circle cx="400" cy="70" r="1.2" fill="#182040" />
+        <circle cx="400" cy="70" r="1.2" fill="#0d0a29" />
 
-        {/* Warm golden illuminated windows */}
-        <g fill="#F5D076">
-          {/* Left cluster */}
-          <rect x="72" y="106" width="4" height="5" rx="0.6" opacity="0.65" />
-          <rect x="81" y="106" width="4" height="5" rx="0.6" opacity="0.35" />
-          <rect x="72" y="118" width="4" height="5" rx="0.6" opacity="0.45" />
-          <rect x="81" y="128" width="4" height="5" rx="0.6" opacity="0.72" />
-          <rect x="160" y="96" width="4" height="5" rx="0.6" opacity="0.8" />
-          <rect x="169" y="96" width="4" height="5" rx="0.6" opacity="0.42" />
-          <rect x="160" y="108" width="4" height="5" rx="0.6" opacity="0.55" />
-          <rect x="169" y="120" width="4" height="5" rx="0.6" opacity="0.7" />
-          <rect x="220" y="108" width="3.5" height="5" rx="0.6" opacity="0.55" />
-          <rect x="229" y="116" width="3.5" height="5" rx="0.6" opacity="0.78" />
-          <rect x="285" y="102" width="4" height="5" rx="0.6" opacity="0.6" />
-          <rect x="285" y="114" width="4" height="5" rx="0.6" opacity="0.35" />
-          <rect x="334" y="108" width="3.5" height="5" rx="0.6" opacity="0.68" />
-          <rect x="342" y="118" width="3.5" height="5" rx="0.6" opacity="0.45" />
-
-          {/* Clock tower lit slits */}
-          <rect x="394" y="92" width="3" height="10" rx="0.8" opacity="0.55" />
-          <rect x="403" y="92" width="3" height="10" rx="0.8" opacity="0.55" />
-          <rect x="394" y="112" width="3" height="9" rx="0.8" opacity="0.4" />
-          <rect x="403" y="112" width="3" height="9" rx="0.8" opacity="0.4" />
-
-          {/* Right cluster */}
-          <rect x="462" y="104" width="4" height="5" rx="0.6" opacity="0.75" />
-          <rect x="470" y="114" width="4" height="5" rx="0.6" opacity="0.45" />
-          <rect x="522" y="98" width="4" height="5" rx="0.6" opacity="0.65" />
-          <rect x="532" y="98" width="4" height="5" rx="0.6" opacity="0.82" />
-          <rect x="522" y="110" width="4" height="5" rx="0.6" opacity="0.4" />
-          <rect x="532" y="122" width="4" height="5" rx="0.6" opacity="0.6" />
-          <rect x="590" y="108" width="4" height="5" rx="0.6" opacity="0.7" />
-          <rect x="599" y="118" width="4" height="5" rx="0.6" opacity="0.38" />
-          <rect x="654" y="102" width="4" height="5" rx="0.6" opacity="0.8" />
-          <rect x="663" y="112" width="4" height="5" rx="0.6" opacity="0.52" />
-          <rect x="712" y="112" width="4" height="5" rx="0.6" opacity="0.68" />
-          <rect x="722" y="122" width="4" height="5" rx="0.6" opacity="0.42" />
-          <rect x="772" y="122" width="3.5" height="5" rx="0.6" opacity="0.62" />
+        {/* Electric Blue illuminated windows */}
+        <g fill="#38BDF8">
+          <rect x="72" y="106" width="4" height="5" rx="0.6" opacity="0.72" />
+          <rect x="81" y="128" width="4" height="5" rx="0.6" opacity="0.78" />
+          <rect x="160" y="96" width="4" height="5" rx="0.6" opacity="0.85" />
+          <rect x="169" y="120" width="4" height="5" rx="0.6" opacity="0.72" />
+          <rect x="229" y="116" width="3.5" height="5" rx="0.6" opacity="0.82" />
+          <rect x="285" y="102" width="4" height="5" rx="0.6" opacity="0.62" />
+          <rect x="334" y="108" width="3.5" height="5" rx="0.6" opacity="0.74" />
+          <rect x="394" y="92" width="3" height="10" rx="0.8" opacity="0.7" />
+          <rect x="403" y="92" width="3" height="10" rx="0.8" opacity="0.7" />
+          <rect x="462" y="104" width="4" height="5" rx="0.6" opacity="0.78" />
+          <rect x="532" y="98" width="4" height="5" rx="0.6" opacity="0.88" />
+          <rect x="590" y="108" width="4" height="5" rx="0.6" opacity="0.75" />
+          <rect x="654" y="102" width="4" height="5" rx="0.6" opacity="0.82" />
+          <rect x="712" y="112" width="4" height="5" rx="0.6" opacity="0.7" />
         </g>
 
-        {/* Subtle golden water-edge shimmer at base */}
-        <rect x="0" y="170" width="800" height="5" fill="#050814" />
+        {/* Violet / Purple illuminated windows */}
+        <g fill="#C084FC">
+          <rect x="81" y="106" width="4" height="5" rx="0.6" opacity="0.48" />
+          <rect x="72" y="118" width="4" height="5" rx="0.6" opacity="0.58" />
+          <rect x="169" y="96" width="4" height="5" rx="0.6" opacity="0.55" />
+          <rect x="160" y="108" width="4" height="5" rx="0.6" opacity="0.65" />
+          <rect x="220" y="108" width="3.5" height="5" rx="0.6" opacity="0.6" />
+          <rect x="285" y="114" width="4" height="5" rx="0.6" opacity="0.46" />
+          <rect x="342" y="118" width="3.5" height="5" rx="0.6" opacity="0.55" />
+          <rect x="394" y="112" width="3" height="9" rx="0.8" opacity="0.55" />
+          <rect x="403" y="112" width="3" height="9" rx="0.8" opacity="0.55" />
+          <rect x="470" y="114" width="4" height="5" rx="0.6" opacity="0.52" />
+          <rect x="522" y="98" width="4" height="5" rx="0.6" opacity="0.72" />
+          <rect x="522" y="110" width="4" height="5" rx="0.6" opacity="0.5" />
+          <rect x="532" y="122" width="4" height="5" rx="0.6" opacity="0.68" />
+          <rect x="599" y="118" width="4" height="5" rx="0.6" opacity="0.48" />
+          <rect x="663" y="112" width="4" height="5" rx="0.6" opacity="0.62" />
+          <rect x="722" y="122" width="4" height="5" rx="0.6" opacity="0.52" />
+          <rect x="772" y="122" width="3.5" height="5" rx="0.6" opacity="0.68" />
+        </g>
+
+        {/* Luminous electric-purple horizon reflection line */}
+        <rect x="0" y="170" width="800" height="5" fill="#04030c" />
         <line
           x1="0"
           y1="168"
           x2="800"
           y2="168"
-          stroke="#F5D076"
-          strokeOpacity="0.18"
-          strokeWidth="1"
+          stroke="url(#horizonGlow)"
+          strokeWidth="1.5"
         />
       </svg>
     </div>

@@ -404,12 +404,12 @@ export const FireworkCanvas = forwardRef<FireworkCanvasHandle, FireworkCanvasPro
     useEffect(() => {
       if (!ambient || reducedMotion) return;
       const palette: Array<{ color: FireworkColor; shape: FireworkShape }> = [
-        { color: "gold", shape: "chrysanthemum" },
+        { color: "violet", shape: "chrysanthemum" },
         { color: "cyan", shape: "starburst" },
-        { color: "crimson", shape: "heart" },
+        { color: "rose", shape: "heart" },
         { color: "violet", shape: "ring" },
-        { color: "amber", shape: "willow" },
-        { color: "rose", shape: "peony" },
+        { color: "cyan", shape: "willow" },
+        { color: "silver", shape: "peony" },
       ];
       let step = 0;
 

@@ -36,6 +36,11 @@ export const skyIdSchema = z
   .max(64, "Invalid sky link.")
   .regex(/^[A-Za-z0-9_-]+$/, "Invalid sky link.");
 
+export const skyCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}$/, "Please enter a 4-digit sky code.");
+
 export const createWishSchema = z.object({
   skyId: skyIdSchema,
   nickname: z
@@ -95,4 +100,15 @@ export function generateRocketId(): string {
     binary += String.fromCharCode(bytes[i]);
   }
   return "rk_" + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/**
+ * Generates a random 4-digit numeric sky code between 1000 and 9999
+ * using Web Crypto API so codes are evenly distributed and easy to share aloud.
+ */
+export function generateSkyCode(): string {
+  const arr = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(arr);
+  const num = 1000 + (arr[0] % 9000);
+  return String(num);
 }

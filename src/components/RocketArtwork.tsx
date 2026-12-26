@@ -71,23 +71,23 @@ export function RocketGlyph({
       <rect x="27.5" y="21" width="4.5" height="27" fill="#050814" fillOpacity="0.26" />
 
       {/* Festive diagonal ribbon bands */}
-      <path d="M16 29L32 24.5V28.5L16 33V29Z" fill={palette.secondary} fillOpacity="0.88" />
-      <path d="M16 38L32 33.5V36.8L16 41.3V38Z" fill="#F5D076" fillOpacity="0.9" />
+      <path d="M16 29L32 24.5V28.5L16 33V29Z" fill={palette.secondary} fillOpacity="0.9" />
+      <path d="M16 38L32 33.5V36.8L16 41.3V38Z" fill="#BAE6FD" fillOpacity="0.9" />
 
       {/* Pointed nose cone */}
       <path d="M24 5L34.5 22H13.5L24 5Z" fill={palette.primary} />
-      <path d="M24 5L24 22H13.5L24 5Z" fill="#FFFFFF" fillOpacity="0.22" />
-      {/* Gold tip cap */}
-      <path d="M24 5L27 10H21L24 5Z" fill="#FFF3C4" />
+      <path d="M24 5L24 22H13.5L24 5Z" fill="#FFFFFF" fillOpacity="0.24" />
+      {/* Luminous tip cap */}
+      <path d="M24 5L27 10H21L24 5Z" fill="#F0F9FF" />
 
-      {/* Gold collar ring */}
-      <rect x="14.5" y="20.5" width="19" height="2.6" rx="1.3" fill="#F5D076" />
-      <rect x="15.5" y="46.2" width="17" height="2.4" rx="1.2" fill="#D4A23C" />
+      {/* Violet-blue collar rings */}
+      <rect x="14.5" y="20.5" width="19" height="2.6" rx="1.3" fill="#C084FC" />
+      <rect x="15.5" y="46.2" width="17" height="2.4" rx="1.2" fill="#38BDF8" />
 
       {/* Fuse cord */}
       <path
         d="M24 48.6C24 52 27.2 52.8 26.8 56"
-        stroke="#C6B18F"
+        stroke="#C4B5FD"
         strokeWidth="1.4"
         strokeLinecap="round"
       />
@@ -95,10 +95,10 @@ export function RocketGlyph({
       {/* Spark when ready to burst at midnight! */}
       {readyToBurst && (
         <g className="animate-fuse-spark" style={{ transformOrigin: "26.8px 56.5px" }}>
-          <circle cx="26.8" cy="56.5" r="4.5" fill="#FFF1B8" fillOpacity="0.45" />
+          <circle cx="26.8" cy="56.5" r="5" fill="#38BDF8" fillOpacity="0.5" />
           <path
             d="M26.8 51L27.7 55.6L32.3 56.5L27.7 57.4L26.8 62L25.9 57.4L21.3 56.5L25.9 55.6L26.8 51Z"
-            fill="#FFF7D6"
+            fill="#F0F9FF"
           />
         </g>
       )}
@@ -115,8 +115,8 @@ interface ShapeIconProps {
 
 export function ShapeIcon({
   shape,
-  color = "#F5D076",
-  accent = "#FFF3C4",
+  color = "#C084FC",
+  accent = "#7DD3FC",
   className = "h-7 w-7",
 }: ShapeIconProps) {
   switch (shape) {

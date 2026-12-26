@@ -2,6 +2,7 @@ import { getMidnightUtcMs, getNextNewYear } from "./time";
 import type { Rocket, Sky, Wish } from "./types";
 
 export const DEMO_SKY_ID = "demo-aurora-2027";
+export const DEMO_SKY_CODE = "2027";
 export const DEMO_OWNER_UID = "demo-owner-maya";
 
 export function createInitialDemoData(): {
@@ -18,6 +19,7 @@ export function createInitialDemoData(): {
     id: DEMO_SKY_ID,
     ownerUid: DEMO_OWNER_UID,
     name: "Maya's Rooftop Sky",
+    shareCode: DEMO_SKY_CODE,
     timeZone,
     unlockAtMs,
     year,

@@ -46,7 +46,7 @@ export function WishRevealModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#02040a]/72 p-4 backdrop-blur-sm"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#02010a]/78 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-title"
@@ -55,21 +55,21 @@ export function WishRevealModal({
       }}
     >
       <div
-        className="animate-sheet-up glass-panel relative w-full max-w-sm overflow-hidden rounded-3xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+        className="animate-sheet-up glass-panel relative w-full max-w-md overflow-hidden rounded-3xl border-[#a855f7]/35 p-6 sm:p-7"
         style={{
-          boxShadow: `0 24px 64px rgba(0,0,0,0.65), 0 0 40px ${palette.glow.replace(/[\d.]+\)$/, "0.2)")}`,
+          boxShadow: `0 26px 70px rgba(0,0,0,0.72), 0 0 46px ${palette.glow.replace(/[\d.]+\)$/, "0.26)")}, 0 0 28px rgba(56,189,248,0.16)`,
         }}
       >
-        {/* Top ambient tint */}
+        {/* Top ambient glow orb */}
         <div
-          className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full blur-3xl opacity-35"
+          className="pointer-events-none absolute -top-20 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
           style={{ backgroundColor: palette.primary }}
         />
 
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-white/5 text-[#b8c6e0] transition hover:bg-white/12 hover:text-white"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#a855f7]/25 bg-white/6 text-[#b8bce0] transition hover:border-[#38bdf8]/60 hover:bg-white/12 hover:text-white"
           aria-label="Close wish"
         >
           <X className="h-4 w-4" />
@@ -78,8 +78,8 @@ export function WishRevealModal({
         {/* Emblem & sender */}
         <div className="relative flex flex-col items-center text-center">
           <div
-            className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-[#080e24]/80"
-            style={{ boxShadow: `0 0 26px ${palette.glow}` }}
+            className="mb-3.5 flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-[#08051e]/85"
+            style={{ boxShadow: `0 0 28px ${palette.glow}` }}
           >
             <ShapeIcon
               shape={rocket.shape}
@@ -89,50 +89,50 @@ export function WishRevealModal({
             />
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f5d076]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7dd3fc]">
             {palette.label} · {shapeLabel}
           </p>
-          <h3 id="reveal-title" className="mt-1 font-display text-2xl font-semibold text-[#fff5d6]">
+          <h3 id="reveal-title" className="mt-1 font-display text-2xl font-semibold text-[#f8f6ff]">
             From {rocket.nickname}
           </h3>
-          <p className="mt-0.5 text-[11px] text-[#94a6c8]">
+          <p className="mt-0.5 text-[11px] text-[#969bc2]">
             Sent {formatRelativeTime(rocket.createdAtMs)}
           </p>
         </div>
 
         {/* Wish content */}
-        <div className="relative mt-5 rounded-2xl border border-[#f5d076]/22 bg-[#060b1d]/75 p-4">
+        <div className="relative mt-5 rounded-2xl border border-[#a855f7]/25 bg-[#060417]/80 p-4 sm:p-5">
           {loading ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-xs text-[#b7c6e4]">
-              <Sparkles className="h-5 w-5 animate-pulse text-[#f5d076]" />
+            <div className="flex flex-col items-center gap-2 py-6 text-xs text-[#b8bce0]">
+              <Sparkles className="h-5 w-5 animate-pulse text-[#38bdf8]" />
               <span>Unsealing midnight wish…</span>
             </div>
           ) : error ? (
             <p className="py-4 text-center text-sm text-rose-200">{error}</p>
           ) : (
-            <p className="whitespace-pre-wrap break-words font-display text-[17px] leading-relaxed text-[#f8f5ee]">
+            <p className="whitespace-pre-wrap break-words font-display text-[17px] leading-relaxed text-[#f4f2ff] sm:text-lg">
               &ldquo;{wish?.message}&rdquo;
             </p>
           )}
         </div>
 
         {/* Actions */}
-        <div className="relative mt-5 flex flex-col gap-2">
+        <div className="relative mt-5 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={() => onReplayBurst(rocket)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#f5d076]/35 bg-[#f5d076]/14 px-4 py-2.5 text-xs font-semibold text-[#fff1c2] transition hover:bg-[#f5d076]/22 active:scale-[0.98]"
+            className="btn-electric flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold tracking-wide"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#f5d076]" />
+            <Sparkles className="h-3.5 w-3.5" />
             Burst Firework Again
           </button>
 
           {isOwner && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => onReport(rocket)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/25 bg-amber-500/12 px-3 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/22"
               >
                 <Flag className="h-3.5 w-3.5" />
                 {rocket.reported ? "Reported" : "Report"}
@@ -140,7 +140,7 @@ export function WishRevealModal({
               <button
                 type="button"
                 onClick={() => onDelete(rocket)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/22"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete

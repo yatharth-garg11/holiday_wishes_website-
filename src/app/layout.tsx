@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#050814",
+  themeColor: "#04030c",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${playfair.variable} ${plusJakarta.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#050814] font-sans text-[#f8f5ee] selection:bg-[#f5d076]/30 selection:text-[#fff6d6]">
+      <body className="min-h-full bg-[#04030c] font-sans text-[#f4f2ff] selection:bg-[#a855f7]/35 selection:text-[#e0f2fe]">
         {children}
       </body>
     </html>

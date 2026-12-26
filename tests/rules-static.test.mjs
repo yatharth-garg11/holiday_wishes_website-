@@ -53,6 +53,17 @@ test("Firestore rules allow owner deletion & write-only moderation reports", () 
   assert.match(rulesText, /allow\s+delete:\s*if\s+isOwner\(resource\.data\.ownerUid\);/);
 });
 
+test("Firestore rules allow 4-digit skyCodes lookup without listing", () => {
+  const codesStart = rulesText.indexOf("match /skyCodes/{code}");
+  const reportsStart = rulesText.indexOf("match /reports/{reportId}");
+  assert.ok(codesStart > 0 && reportsStart > codesStart, "Expected /skyCodes/{code} block");
+  const codesBlock = rulesText.slice(codesStart, reportsStart);
+  assert.match(codesBlock, /allow\s+get:\s*if\s+code\.matches\('\^\[0-9\]\{4\}\$'\);/);
+  assert.match(codesBlock, /allow\s+list:\s*if\s+false;/);
+  assert.match(codesBlock, /allow\s+update:\s*if\s+false;/);
+  assert.match(codesBlock, /allow\s+delete:\s*if\s+isOwner\(resource\.data\.ownerUid\);/);
+});
+
 test("Firestore rules enforce default deny catch-all", () => {
   assert.match(rulesText, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;\s*\}/);
 });

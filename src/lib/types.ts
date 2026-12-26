@@ -20,6 +20,8 @@ export interface Sky {
   id: string;
   ownerUid: string;
   name: string;
+  /** 4-digit numeric code friends can enter on the home page (e.g. "4829"). */
+  shareCode?: string;
   timeZone: string;
   /** UTC epoch ms corresponding to Jan 1 00:00:00 in the owner's timeZone. */
   unlockAtMs: number;
