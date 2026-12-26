@@ -29,9 +29,28 @@ html,
 body {
   background-color: var(--mw-void);
   color: var(--mw-ivory);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
-  scroll-behavior: smooth;
+}
+
+/* Rock-solid GPU-composited fixed background layer for mobile browsers.
+ * Uses 100lvh so expanding/collapsing address bars never resize, jump,
+ * or flicker the background image, overlays, or canvas during scroll. */
+.bg-layer-fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout paint style;
 }
 
 /* Subtle cinematic dark scrollbar */

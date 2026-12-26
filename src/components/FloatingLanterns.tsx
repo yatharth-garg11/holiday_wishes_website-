@@ -27,7 +27,7 @@ const LANTERNS: ReadonlyArray<RisingLantern> = [
 export function FloatingLanterns() {
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      className="bg-layer-fixed z-10"
       aria-hidden="true"
     >
       {LANTERNS.map((l, i) => {

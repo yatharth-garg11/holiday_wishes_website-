@@ -59,7 +59,7 @@ const CLOCK_TICKS = Array.from({ length: 60 }, (_, i) => i);
  */
 export function HomeFestiveBackdrop() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+    <div className="bg-layer-fixed z-0" aria-hidden="true">
       {/* Deep midnight navy fallback base */}
       <div
         className="absolute inset-0"
@@ -74,7 +74,8 @@ export function HomeFestiveBackdrop() {
       <img
         src="/images/hero-nye-navy.jpg"
         alt=""
-        className="absolute inset-0 h-full w-full object-cover object-bottom"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-bottom [transform:translate3d(0,0,0)]"
       />
 
       {/* Soft centered navy scrim keeping hero typography razor-sharp */}

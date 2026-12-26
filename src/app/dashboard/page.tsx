@@ -151,7 +151,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop />
 
       <header className="safe-pt relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between px-5 pb-3 sm:px-8">

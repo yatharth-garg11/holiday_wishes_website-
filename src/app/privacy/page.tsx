@@ -11,7 +11,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden">
+    <div className="relative min-h-[100dvh] overflow-x-clip">
       <SkyBackdrop />
 
       <header className="safe-pt relative z-20 mx-auto flex w-full max-w-3xl items-center justify-between px-5 pb-3 sm:px-8">

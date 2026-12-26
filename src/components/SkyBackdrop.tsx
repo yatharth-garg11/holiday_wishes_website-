@@ -63,7 +63,7 @@ interface SkyBackdropProps {
 
 export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+    <div className="bg-layer-fixed z-0" aria-hidden="true">
       {/* Deep cinematic obsidian-to-indigo-to-violet gradient sky */}
       <div
         className="absolute inset-0"
@@ -89,7 +89,7 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
 
       {/* Drifting top-center violet/electric-blue aurora */}
       <div
-        className="animate-aurora-a absolute -top-28 left-1/2 h-[420px] w-[780px] rounded-full blur-[96px]"
+        className="animate-aurora-a absolute -top-28 left-1/2 h-[420px] w-[780px] rounded-full blur-[52px] will-change-transform sm:blur-[96px]"
         style={{
           background: festiveGlow
             ? "radial-gradient(ellipse at center, rgba(168, 85, 247, 0.36) 0%, rgba(56, 189, 248, 0.2) 48%, transparent 72%)"
@@ -99,7 +99,7 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
 
       {/* Right-side electric blue nebula wash */}
       <div
-        className="animate-aurora-b absolute -right-28 top-[18%] h-[360px] w-[420px] rounded-full blur-[90px]"
+        className="animate-aurora-b absolute -right-28 top-[18%] h-[360px] w-[420px] rounded-full blur-[48px] will-change-transform sm:blur-[90px]"
         style={{
           background:
             "radial-gradient(ellipse at center, rgba(0, 212, 255, 0.22) 0%, rgba(59, 130, 246, 0.12) 46%, transparent 74%)",
@@ -108,7 +108,7 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
 
       {/* Left-side royal purple nebula wash */}
       <div
-        className="animate-aurora-c absolute -left-24 top-[36%] h-[380px] w-[420px] rounded-full blur-[92px]"
+        className="animate-aurora-c absolute -left-24 top-[36%] h-[380px] w-[420px] rounded-full blur-[48px] will-change-transform sm:blur-[92px]"
         style={{
           background:
             "radial-gradient(ellipse at center, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.12) 48%, transparent 74%)",

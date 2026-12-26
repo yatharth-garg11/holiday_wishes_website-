@@ -45,7 +45,7 @@ export default function HomePage() {
   const [codeModalOpen, setCodeModalOpen] = useState(false);
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <HomeFestiveBackdrop />
 
       {/* Gentle winter snowfall */}
@@ -55,7 +55,7 @@ export default function HomePage() {
       <FloatingLanterns />
 
       {/* Subtle ambient firework bursts blending with the illustrated night sky */}
-      <div className="pointer-events-none fixed inset-0 z-10 opacity-45">
+      <div className="bg-layer-fixed z-10 opacity-45">
         <FireworkCanvas ambient />
       </div>
 

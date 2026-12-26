@@ -454,6 +454,16 @@ export const FireworkCanvas = forwardRef<FireworkCanvasHandle, FireworkCanvasPro
         const parent = canvas.parentElement;
         if (!parent) return;
         const rect = parent.getBoundingClientRect();
+        const prev = sizeRef.current;
+        // Skip tiny vertical resizes triggered by mobile browser URL bars collapsing/expanding
+        // so the canvas bitmap does not clear or flicker mid-scroll.
+        if (
+          prev.width > 0 &&
+          Math.abs(rect.width - prev.width) < 2 &&
+          Math.abs(rect.height - prev.height) < 100
+        ) {
+          return;
+        }
         // Cap DPR at 1.5 for crisp visuals with much lower GPU fill cost
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         sizeRef.current = { width: rect.width, height: rect.height };

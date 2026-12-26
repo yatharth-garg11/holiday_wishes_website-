@@ -331,11 +331,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop festiveGlow={isUnlocked} />
 
       {/* Full-screen firework burst canvas */}
-      <div className="pointer-events-none fixed inset-0 z-20">
+      <div className="bg-layer-fixed z-20">
         <FireworkCanvas ref={canvasRef} />
       </div>
 
