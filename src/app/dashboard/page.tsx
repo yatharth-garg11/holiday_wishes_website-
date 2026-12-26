@@ -12,7 +12,6 @@ import {
 import {
   ArrowRight,
   ExternalLink,
-  Globe,
   Lock,
   LogOut,
   Plus,
@@ -23,7 +22,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { ShareBar } from "@/components/ShareBar";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
-import { MAX_SKY_NAME_LENGTH, POPULAR_TIMEZONES } from "@/lib/constants";
+import { MAX_SKY_NAME_LENGTH } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import {
@@ -32,13 +31,14 @@ import {
   fetchOwnerSkies,
 } from "@/lib/repository";
 import {
-  detectBrowserTimeZone,
   formatUnlockDateLabel,
   getMidnightUtcMs,
   getNextNewYear,
 } from "@/lib/time";
 import type { Sky } from "@/lib/types";
 import { createSkySchema } from "@/lib/validation";
+
+const DEFAULT_IST_TIMEZONE = "Asia/Kolkata";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -50,7 +50,6 @@ export default function DashboardPage() {
   const [loadingSkies, setLoadingSkies] = useState(false);
 
   const [skyName, setSkyName] = useState("");
-  const [timeZone, setTimeZone] = useState("Asia/Kolkata");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
@@ -58,7 +57,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      setTimeZone(detectBrowserTimeZone());
       setOrigin(window.location.origin);
       setClientNowMs(Date.now());
     }, 0);
@@ -85,18 +83,12 @@ export default function DashboardPage() {
     return unsub;
   }, [configured]);
 
-  const timeZoneOptions = useMemo(() => {
-    const exists = POPULAR_TIMEZONES.some((tz) => tz.value === timeZone);
-    if (exists) return POPULAR_TIMEZONES;
-    return [{ value: timeZone, label: `${timeZone} (detected)` }, ...POPULAR_TIMEZONES];
-  }, [timeZone]);
-
   const unlockPreview = useMemo(() => {
-    if (clientNowMs === null) return "Jan 1 · 00:00";
-    const year = getNextNewYear(timeZone, clientNowMs);
-    const ms = getMidnightUtcMs(year, timeZone);
-    return formatUnlockDateLabel(ms, timeZone);
-  }, [timeZone, clientNowMs]);
+    if (clientNowMs === null) return "Jan 1 · 00:00 IST";
+    const year = getNextNewYear(DEFAULT_IST_TIMEZONE, clientNowMs);
+    const ms = getMidnightUtcMs(year, DEFAULT_IST_TIMEZONE);
+    return formatUnlockDateLabel(ms, DEFAULT_IST_TIMEZONE);
+  }, [clientNowMs]);
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -122,7 +114,10 @@ export default function DashboardPage() {
     setError(null);
 
     if (!user) return;
-    const parsed = createSkySchema.safeParse({ name: skyName, timeZone });
+    const parsed = createSkySchema.safeParse({
+      name: skyName,
+      timeZone: DEFAULT_IST_TIMEZONE,
+    });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Please check your sky details.");
       return;
@@ -185,7 +180,7 @@ export default function DashboardPage() {
             Your <span className="electric-shimmer-text">New Year Sky</span>
           </h1>
           <p className="mx-auto mt-2.5 max-w-md text-sm text-[#a6abcf] sm:text-base">
-            Create a private sky, set your midnight time zone, and share the link.
+            Create a private sky and share your 4-digit code with friends.
           </p>
         </div>
 
@@ -332,32 +327,9 @@ export default function DashboardPage() {
                     required
                     className="w-full rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
                   />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="sky-tz"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
-                  >
-                    <Globe className="h-3.5 w-3.5 text-[#38bdf8]" />
-                    Midnight Time Zone
-                  </label>
-                  <select
-                    id="sky-tz"
-                    value={timeZone}
-                    onChange={(e) => setTimeZone(e.target.value)}
-                    className="w-full rounded-xl border border-[#a855f7]/25 bg-[#060417] px-3.5 py-2.5 text-sm text-[#f4f2ff] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
-                  >
-                    {timeZoneOptions.map((tz) => (
-                      <option key={tz.value} value={tz.value}>
-                        {tz.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-2 text-[11px] text-[#aeb3d6]">
-                    Wishes unlock on{" "}
-                    <strong className="text-[#7dd3fc]">{unlockPreview}</strong> (locked
-                    permanently after creation).
+                  <p className="mt-2.5 text-[11px] text-[#aeb3d6]">
+                    Wishes unlock automatically on{" "}
+                    <strong className="text-[#7dd3fc]">{unlockPreview}</strong> (IST).
                   </p>
                 </div>
 

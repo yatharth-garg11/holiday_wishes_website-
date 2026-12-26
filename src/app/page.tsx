@@ -6,6 +6,7 @@ import { ArrowRight, KeyRound, Lock, Share2, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { EnterSkyCodeModal } from "@/components/EnterSkyCodeModal";
 import { FireworkCanvas } from "@/components/FireworkCanvas";
+import { FloatingLanterns } from "@/components/FloatingLanterns";
 import { HomeFestiveBackdrop } from "@/components/HomeFestiveBackdrop";
 import { SnowfallOverlay } from "@/components/SnowfallOverlay";
 import { DEMO_SKY_CODE } from "@/lib/mockData";
@@ -50,8 +51,11 @@ export default function HomePage() {
       {/* Gentle winter snowfall */}
       <SnowfallOverlay />
 
+      {/* 1-2 slowly rising sky lanterns on each side */}
+      <FloatingLanterns />
+
       {/* Subtle ambient firework bursts blending with the illustrated night sky */}
-      <div className="pointer-events-none fixed inset-0 z-10 opacity-55">
+      <div className="pointer-events-none fixed inset-0 z-10 opacity-45">
         <FireworkCanvas ambient />
       </div>
 
@@ -86,15 +90,41 @@ export default function HomePage() {
       {/* Hero */}
       <main className="relative z-20 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-5 pb-12 pt-8 text-center sm:px-8 sm:pt-14 lg:pt-16">
         <div
-          className="animate-fade-up animate-glow-pulse inline-flex items-center gap-2 rounded-full border border-[#fde68a]/35 bg-[#071333]/80 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e0f2fe] backdrop-blur-md"
+          className="animate-fade-up flex flex-col items-center gap-2.5"
           style={{ "--fade-delay": "0ms" } as React.CSSProperties}
         >
-          <span className="text-[#9fb0d1]">2026</span>
-          <span aria-hidden="true" className="text-[#fde68a]">→</span>
-          <span className="font-bold text-[#fde68a]">2027</span>
-          <span aria-hidden="true" className="text-[#38bdf8]/60">·</span>
-          <Sparkles className="h-3.5 w-3.5 text-[#c084fc]" />
-          New Year&apos;s Eve
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/30 bg-[#071333]/75 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#bae6fd] backdrop-blur-md sm:text-[11px]">
+            <Sparkles className="h-3 w-3 text-[#fde68a]" />
+            Farewell 2026 · Welcome 2027
+          </span>
+
+          <div
+            className="glass-panel animate-glow-pulse flex items-center gap-3 rounded-2xl border-[#fde68a]/30 px-5 py-2.5 sm:gap-5 sm:px-7 sm:py-3"
+            aria-label="Transitioning from 2026 into 2027"
+          >
+            <div className="flex flex-col items-center">
+              <span className="font-display text-2xl font-semibold tracking-wider text-[#94a3b8] line-through decoration-[#38bdf8]/55 decoration-2 opacity-75 sm:text-3xl lg:text-4xl">
+                2026
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden="true">
+              <div className="relative h-[3px] w-10 overflow-hidden rounded-full bg-gradient-to-r from-[#64748b]/40 via-[#38bdf8]/75 to-[#fde68a] sm:w-16">
+                <span className="animate-travel-spark absolute inset-y-0 left-0 w-5 rounded-full bg-gradient-to-r from-transparent via-white to-[#fde68a] shadow-[0_0_10px_#fde68a]" />
+              </div>
+              <ArrowRight className="animate-arrow-slide h-4 w-4 text-[#fde68a] drop-shadow-[0_0_8px_rgba(253,230,138,0.85)] sm:h-5 sm:w-5" />
+            </div>
+
+            <div className="relative flex flex-col items-center">
+              <span className="year-2027-text font-display text-3xl font-bold tracking-wider sm:text-4xl lg:text-5xl">
+                2027
+              </span>
+              <Sparkles
+                aria-hidden="true"
+                className="animate-twinkle absolute -right-3 -top-1.5 h-3.5 w-3.5 text-[#fde68a]"
+              />
+            </div>
+          </div>
         </div>
 
         <h1
@@ -136,10 +166,24 @@ export default function HomePage() {
           </button>
         </div>
 
+        {/* Creator credit & New Year wish right below the buttons */}
+        <div
+          className="animate-fade-up mt-4 space-y-0.5 text-center drop-shadow-[0_2px_10px_rgba(3,8,24,0.92)]"
+          style={{ "--fade-delay": "285ms" } as React.CSSProperties}
+        >
+          <p className="text-[13px] font-medium tracking-wide text-[#eef2ff] sm:text-sm">
+            Made with <span aria-label="love">❤️</span> by{" "}
+            <span className="font-semibold text-[#fde68a]">Yatharth Garg</span>
+          </p>
+          <p className="text-xs font-medium tracking-wide text-[#bae6fd] sm:text-[13px]">
+            Wishing you a Happy New year
+          </p>
+        </div>
+
         {/* Subtle quick demo link */}
         <div
-          className="animate-fade-up mt-4"
-          style={{ "--fade-delay": "300ms" } as React.CSSProperties}
+          className="animate-fade-up mt-3"
+          style={{ "--fade-delay": "320ms" } as React.CSSProperties}
         >
           <Link
             href="/s/demo-aurora-2027"
@@ -159,7 +203,7 @@ export default function HomePage() {
         {/* 3-Step Feature Cards */}
         <section
           className="animate-fade-up mt-16 grid w-full grid-cols-1 gap-4 text-left sm:mt-24 sm:grid-cols-3 lg:gap-5"
-          style={{ "--fade-delay": "360ms" } as React.CSSProperties}
+          style={{ "--fade-delay": "380ms" } as React.CSSProperties}
           aria-label="How Midnight Wishes works"
         >
           {STEPS.map((step, i) => {
@@ -191,7 +235,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Transparent gradient footer so the glowing skyline & water shine right behind it */}
+      {/* Transparent gradient footer */}
       <footer className="safe-pb relative z-20 bg-gradient-to-t from-[#03081a]/90 via-[#03081a]/55 to-transparent px-5 pt-10 text-center">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#b4c0e0]">
           <span>Server-sealed with Firestore security rules</span>

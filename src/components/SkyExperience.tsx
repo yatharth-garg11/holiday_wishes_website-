@@ -529,7 +529,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                           shape={rocket.shape}
                           lit={isUnlocked && rocket.lit}
                           readyToBurst={isUnlocked && !rocket.lit}
-                          className="h-14 w-10 sm:h-16 sm:w-12 lg:h-[72px] lg:w-[52px]"
+                          className="h-16 w-12 sm:h-[72px] sm:w-[54px] lg:h-[78px] lg:w-[58px]"
                         />
                       </div>
 

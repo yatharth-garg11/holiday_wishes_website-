@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { COLOR_MAP } from "@/lib/constants";
 import type { FireworkColor, FireworkShape } from "@/lib/types";
 
@@ -11,10 +11,11 @@ interface RocketGlyphProps {
 }
 
 /**
- * Original SVG rocket illustration.
- * - Before midnight: sleek sealed paper rocket with a muted cap & small gold padlock band.
- * - At midnight (readyToBurst): glowing golden fuse spark inviting the owner to tap.
- * - Already lit: bright haloed burst emblem showing the visitor's chosen firework shape.
+ * Illustrated glowing paper sky lantern (light parachute) reflecting the
+ * sender's chosen firework color customization.
+ * - Before midnight: sealed floating paper lantern with soft inner glow & delicate ribs.
+ * - At midnight (readyToBurst): radiant pulsing halo & flickering flame spark inviting tap.
+ * - Already opened (lit): bright haloed burst emblem showing the chosen firework shape.
  */
 export function RocketGlyph({
   color,
@@ -23,13 +24,14 @@ export function RocketGlyph({
   readyToBurst,
   className = "h-16 w-12",
 }: RocketGlyphProps) {
+  const uid = useId().replace(/:/g, "");
   const palette = COLOR_MAP[color];
 
   if (lit) {
     return (
       <div className={`relative flex items-center justify-center ${className}`}>
         <div
-          className="absolute inset-0 rounded-full blur-md opacity-60"
+          className="absolute inset-0 rounded-full opacity-60 blur-md"
           style={{ backgroundColor: palette.primary }}
         />
         <ShapeIcon
@@ -44,61 +46,102 @@ export function RocketGlyph({
 
   return (
     <svg
-      viewBox="0 0 48 76"
+      viewBox="0 0 48 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      {/* Glow behind rocket when unlocked and waiting */}
-      {readyToBurst && (
-        <ellipse cx="24" cy="30" rx="18" ry="22" fill={palette.primary} fillOpacity="0.2" />
-      )}
+      <defs>
+        <linearGradient id={`lanternDome-${uid}`} x1="24" y1="6" x2="24" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="28%" stopColor={palette.secondary} />
+          <stop offset="72%" stopColor={palette.primary} />
+          <stop offset="100%" stopColor={palette.rocketBody} />
+        </linearGradient>
+        <radialGradient id={`lanternHalo-${uid}`} cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stopColor={palette.secondary} stopOpacity={readyToBurst ? "0.52" : "0.28"} />
+          <stop offset="55%" stopColor={palette.primary} stopOpacity={readyToBurst ? "0.24" : "0.1"} />
+          <stop offset="100%" stopColor={palette.primary} stopOpacity="0" />
+        </radialGradient>
+      </defs>
 
-      {/* Wooden launch stick */}
-      <rect x="22.8" y="47" width="2.4" height="25" rx="1.2" fill="#8A6C46" />
-      <rect x="22.8" y="47" width="0.9" height="25" rx="0.4" fill="#B59365" fillOpacity="0.6" />
+      {/* Atmospheric glow halo surrounding the lantern */}
+      <ellipse cx="24" cy="30" rx="22" ry="26" fill={`url(#lanternHalo-${uid})`} />
 
-      {/* Lower side fins */}
-      <path d="M16 42L10.5 51L17 47.5V42Z" fill={palette.rocketBody} />
-      <path d="M32 42L37.5 51L31 47.5V42Z" fill={palette.rocketBody} />
-
-      {/* Rocket cylindrical body */}
-      <rect x="16" y="21" width="16" height="27" rx="2.5" fill={palette.rocketBody} />
-      {/* Subtle vertical highlight */}
-      <rect x="18" y="21" width="4.2" height="27" fill="#FFFFFF" fillOpacity="0.2" />
-      {/* Right shade */}
-      <rect x="27.5" y="21" width="4.5" height="27" fill="#050814" fillOpacity="0.26" />
-
-      {/* Festive diagonal ribbon bands */}
-      <path d="M16 29L32 24.5V28.5L16 33V29Z" fill={palette.secondary} fillOpacity="0.9" />
-      <path d="M16 38L32 33.5V36.8L16 41.3V38Z" fill="#BAE6FD" fillOpacity="0.9" />
-
-      {/* Pointed nose cone */}
-      <path d="M24 5L34.5 22H13.5L24 5Z" fill={palette.primary} />
-      <path d="M24 5L24 22H13.5L24 5Z" fill="#FFFFFF" fillOpacity="0.24" />
-      {/* Luminous tip cap */}
-      <path d="M24 5L27 10H21L24 5Z" fill="#F0F9FF" />
-
-      {/* Violet-blue collar rings */}
-      <rect x="14.5" y="20.5" width="19" height="2.6" rx="1.3" fill="#C084FC" />
-      <rect x="15.5" y="46.2" width="17" height="2.4" rx="1.2" fill="#38BDF8" />
-
-      {/* Fuse cord */}
+      {/* Outer luminous paper lantern body (classic sky lantern / parachute silhouette) */}
       <path
-        d="M24 48.6C24 52 27.2 52.8 26.8 56"
-        stroke="#C4B5FD"
-        strokeWidth="1.4"
-        strokeLinecap="round"
+        d="M24 6C13.5 6 7.5 14 8.2 26.5L12.2 47.2C12.6 49.2 14.3 50.6 16.4 50.6H31.6C33.7 50.6 35.4 49.2 35.8 47.2L39.8 26.5C40.5 14 34.5 6 24 6Z"
+        fill={`url(#lanternDome-${uid})`}
       />
 
-      {/* Spark when ready to burst at midnight! */}
+      {/* Soft translucent inner highlight on left side */}
+      <path
+        d="M24 8C15.8 8.4 11.4 15 11.8 26L14.8 43C16.2 40.5 17.2 24 19.5 12.5C20.4 9.5 22.1 8.2 24 8Z"
+        fill="#FFFFFF"
+        fillOpacity="0.24"
+      />
+
+      {/* Delicate bamboo paper ribs */}
+      <path
+        d="M24 6.5C18.5 16 17.5 34 19 50.2M24 6.5C29.5 16 30.5 34 29 50.2"
+        stroke="#FFFFFF"
+        strokeOpacity="0.38"
+        strokeWidth="0.95"
+      />
+      <path
+        d="M9.8 21.5C17 24 31 24 38.2 21.5"
+        stroke="#FFFFFF"
+        strokeOpacity="0.24"
+        strokeWidth="0.8"
+      />
+      <path
+        d="M11.6 36.5C18 38.4 30 38.4 36.4 36.5"
+        stroke="#FFFFFF"
+        strokeOpacity="0.22"
+        strokeWidth="0.8"
+      />
+
+      {/* Top crown cap */}
+      <ellipse cx="24" cy="6.8" rx="4.2" ry="1.4" fill="#FFFFFF" fillOpacity="0.55" />
+
+      {/* Warm inner flame core shining through the bottom of the paper lantern */}
+      <ellipse
+        cx="24"
+        cy="42.5"
+        rx={readyToBurst ? "6.5" : "5.2"}
+        ry={readyToBurst ? "5.2" : "4"}
+        fill="#FFFBEB"
+        fillOpacity={readyToBurst ? "0.95" : "0.78"}
+        className={readyToBurst ? "animate-fuse-spark" : undefined}
+        style={readyToBurst ? { transformOrigin: "24px 42.5px" } : undefined}
+      />
+      <ellipse cx="24" cy="43.5" rx="2.6" ry="2.2" fill="#FFFFFF" fillOpacity="0.95" />
+
+      {/* Bottom bamboo collar ring */}
+      <rect
+        x="14.2"
+        y="49.8"
+        width="19.6"
+        height="3.2"
+        rx="1.6"
+        fill={palette.rocketBody}
+        stroke="#FFFFFF"
+        strokeOpacity="0.3"
+        strokeWidth="0.6"
+      />
+
+      {/* Delicate hanging cords / tassel tail */}
+      <line x1="18.2" y1="53" x2="19.8" y2="57.2" stroke={palette.secondary} strokeOpacity="0.65" strokeWidth="0.9" />
+      <line x1="29.8" y1="53" x2="28.2" y2="57.2" stroke={palette.secondary} strokeOpacity="0.65" strokeWidth="0.9" />
+      <circle cx="24" cy="57.2" r="1.4" fill={palette.secondary} fillOpacity="0.8" />
+
+      {/* Extra twinkling spark when midnight has arrived and lantern is ready to open */}
       {readyToBurst && (
-        <g className="animate-fuse-spark" style={{ transformOrigin: "26.8px 56.5px" }}>
-          <circle cx="26.8" cy="56.5" r="5" fill="#38BDF8" fillOpacity="0.5" />
+        <g className="animate-fuse-spark" style={{ transformOrigin: "24px 58px" }}>
           <path
-            d="M26.8 51L27.7 55.6L32.3 56.5L27.7 57.4L26.8 62L25.9 57.4L21.3 56.5L25.9 55.6L26.8 51Z"
-            fill="#F0F9FF"
+            d="M24 53L25.1 56.9L29 58L25.1 59.1L24 63L22.9 59.1L19 58L22.9 56.9L24 53Z"
+            fill="#FFF7D6"
           />
         </g>
       )}
