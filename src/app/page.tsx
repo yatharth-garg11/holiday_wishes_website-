@@ -146,22 +146,22 @@ export default function HomePage() {
 
         {/* Primary CTAs */}
         <div
-          className="animate-fade-up mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-lg sm:flex-row sm:justify-center sm:gap-4"
+          className="animate-fade-up mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-lg sm:flex-row sm:justify-center sm:gap-4 lg:max-w-xl"
           style={{ "--fade-delay": "240ms" } as React.CSSProperties}
         >
           <Link
             href="/dashboard"
-            className="btn-electric group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold tracking-wide sm:py-4 sm:text-[15px]"
+            className="btn-electric group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold tracking-wide sm:py-4 sm:text-[15px] lg:px-8 lg:py-[18px] lg:text-base"
           >
             Create Your Sky
-            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 lg:h-[18px] lg:w-[18px]" />
           </Link>
           <button
             type="button"
             onClick={() => setCodeModalOpen(true)}
-            className="btn-ghost-glow inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-semibold sm:py-4 sm:text-[15px]"
+            className="btn-ghost-glow inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-semibold sm:py-4 sm:text-[15px] lg:px-8 lg:py-[18px] lg:text-base"
           >
-            <KeyRound className="h-4 w-4 text-[#38bdf8]" />
+            <KeyRound className="h-4 w-4 text-[#38bdf8] lg:h-[18px] lg:w-[18px]" />
             Enter a Sky Code
           </button>
         </div>
@@ -171,11 +171,11 @@ export default function HomePage() {
           className="animate-fade-up mt-4 space-y-0.5 text-center drop-shadow-[0_2px_10px_rgba(3,8,24,0.92)]"
           style={{ "--fade-delay": "285ms" } as React.CSSProperties}
         >
-          <p className="text-[13px] font-medium tracking-wide text-[#eef2ff] sm:text-sm">
+          <p className="text-[13px] font-medium tracking-wide text-[#eef2ff] sm:text-sm lg:text-[15px]">
             Made with <span aria-label="love">❤️</span> by{" "}
             <span className="font-semibold text-[#fde68a]">Yatharth Garg</span>
           </p>
-          <p className="text-xs font-medium tracking-wide text-[#bae6fd] sm:text-[13px]">
+          <p className="text-xs font-medium tracking-wide text-[#bae6fd] sm:text-[13px] lg:text-sm">
             Wishing you a Happy New year
           </p>
         </div>
