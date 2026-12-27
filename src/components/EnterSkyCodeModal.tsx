@@ -182,11 +182,11 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
           </div>
           <h2
             id="enter-code-title"
-            className="mt-4 font-display text-2xl font-semibold text-[#f8f6ff]"
+            className="mt-4 font-display text-[26px] font-semibold text-[#f8f6ff] sm:text-[28px]"
           >
             Enter a Sky Code
           </h2>
-          <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#a8add1] sm:text-sm">
+          <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#b8bee0]">
             Type the 4-digit code your friend shared to launch a sealed firework wish.
           </p>
         </div>
@@ -221,7 +221,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-center text-xs font-medium text-rose-200"
+              className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-center text-sm font-medium text-rose-100"
             >
               {error}
             </p>
@@ -230,7 +230,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
           <button
             type="submit"
             disabled={!isComplete || checking}
-            className="btn-electric flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold tracking-wide disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-[15px] font-bold tracking-wide disabled:cursor-not-allowed disabled:opacity-50"
           >
             {checking ? (
               <>
@@ -249,7 +249,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
             <button
               type="button"
               onClick={fillDemoCode}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/25 bg-[#120d36]/65 px-3 py-1 text-[11px] font-medium text-[#b8bce0] transition hover:border-[#38bdf8]/50 hover:text-[#e0f2fe]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/30 bg-[#120d36]/75 px-3.5 py-1.5 text-[13px] font-medium text-[#d0d5f0] transition hover:border-[#38bdf8]/50 hover:text-[#e0f2fe]"
             >
               <Sparkles className="h-3 w-3 text-[#c084fc]" />
               Try demo code{" "}

@@ -16,7 +16,7 @@ const STEPS = [
     icon: Share2,
     title: "Create & share your code",
     description:
-      "Sign in with Google, name your sky, and share your 4-digit code over WhatsApp or text.",
+      "Sign in with Google or email and password, name your sky, and share your 4-digit code over WhatsApp or text.",
     accent: "from-[#a855f7]/25 to-[#6366f1]/15",
     iconColor: "text-[#c084fc]",
     borderHover: "hover:border-[#a855f7]/55",
@@ -25,7 +25,7 @@ const STEPS = [
     icon: Lock,
     title: "Friends launch sealed wishes",
     description:
-      "No sign-up needed. They enter your 4-digit code, pick a firework, and seal a wish.",
+      "No sign-up needed. They enter your 4-digit code, pick a lantern, and seal a wish.",
     accent: "from-[#6366f1]/25 to-[#38bdf8]/15",
     iconColor: "text-[#7dd3fc]",
     borderHover: "hover:border-[#38bdf8]/55",
@@ -71,16 +71,16 @@ export default function HomePage() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-2.5 sm:gap-3" aria-label="Primary">
+        <nav className="flex items-center gap-3 sm:gap-4" aria-label="Primary">
           <Link
             href="/s/demo-aurora-2027"
-            className="hidden rounded-full px-3.5 py-1.5 text-xs font-medium text-[#d6ddf5] drop-shadow-[0_1px_6px_rgba(3,8,24,0.8)] transition hover:text-[#7dd3fc] sm:inline-flex"
+            className="hidden rounded-full px-3.5 py-1.5 text-sm font-medium text-[#e0e6fa] drop-shadow-[0_1px_6px_rgba(3,8,24,0.85)] transition hover:text-[#7dd3fc] sm:inline-flex"
           >
             Live Demo
           </Link>
           <Link
             href="/dashboard"
-            className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-[#e9e4ff] sm:px-5 sm:py-2"
+            className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-[#f1eeff] sm:px-5 sm:py-2"
           >
             Sign in
           </Link>
@@ -93,8 +93,8 @@ export default function HomePage() {
           className="animate-fade-up flex flex-col items-center gap-2.5"
           style={{ "--fade-delay": "0ms" } as React.CSSProperties}
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/30 bg-[#071333]/75 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#bae6fd] backdrop-blur-md sm:text-[11px]">
-            <Sparkles className="h-3 w-3 text-[#fde68a]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/35 bg-[#071333]/80 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#ccebff] backdrop-blur-md sm:text-xs">
+            <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" />
             Farewell 2026 · Welcome 2027
           </span>
 
@@ -151,7 +151,7 @@ export default function HomePage() {
         >
           <Link
             href="/dashboard"
-            className="btn-electric group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold tracking-wide sm:py-4 sm:text-[15px] lg:px-8 lg:py-[18px] lg:text-base"
+            className="btn-electric group inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-[15px] font-bold tracking-wide sm:py-4 sm:text-base lg:px-8 lg:py-[18px] lg:text-[17px]"
           >
             Create Your Sky
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 lg:h-[18px] lg:w-[18px]" />
@@ -159,7 +159,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setCodeModalOpen(true)}
-            className="btn-ghost-glow inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-semibold sm:py-4 sm:text-[15px] lg:px-8 lg:py-[18px] lg:text-base"
+            className="btn-ghost-glow inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-[15px] font-semibold sm:py-4 sm:text-base lg:px-8 lg:py-[18px] lg:text-[17px]"
           >
             <KeyRound className="h-4 w-4 text-[#38bdf8] lg:h-[18px] lg:w-[18px]" />
             Enter a Sky Code
@@ -168,28 +168,28 @@ export default function HomePage() {
 
         {/* Creator credit & New Year wish right below the buttons */}
         <div
-          className="animate-fade-up mt-4 space-y-0.5 text-center drop-shadow-[0_2px_10px_rgba(3,8,24,0.92)]"
+          className="animate-fade-up mt-4 space-y-1 text-center drop-shadow-[0_2px_10px_rgba(3,8,24,0.92)]"
           style={{ "--fade-delay": "285ms" } as React.CSSProperties}
         >
-          <p className="text-[13px] font-medium tracking-wide text-[#eef2ff] sm:text-sm lg:text-[15px]">
+          <p className="text-sm font-medium tracking-wide text-[#f1f4ff] sm:text-[15px] lg:text-base">
             Made with <span aria-label="love">❤️</span> by{" "}
             <span className="font-semibold text-[#fde68a]">Yatharth Garg</span>
           </p>
-          <p className="text-xs font-medium tracking-wide text-[#bae6fd] sm:text-[13px] lg:text-sm">
+          <p className="text-[13px] font-medium tracking-wide text-[#c8eaff] sm:text-sm lg:text-[15px]">
             Wishing you a Happy New year
           </p>
         </div>
 
         {/* Subtle quick demo link */}
         <div
-          className="animate-fade-up mt-3"
+          className="animate-fade-up mt-3.5"
           style={{ "--fade-delay": "320ms" } as React.CSSProperties}
         >
           <Link
             href="/s/demo-aurora-2027"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#06112d]/55 px-3 py-1 text-xs text-[#c7d2f0] backdrop-blur-sm transition hover:text-[#7dd3fc]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#06112d]/65 px-3.5 py-1.5 text-[13px] text-[#d5def5] backdrop-blur-sm transition hover:text-[#7dd3fc] sm:text-sm"
           >
-            <Sparkles className="h-3 w-3 text-[#fde68a]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" />
             <span>
               Or try the live demo sky (code{" "}
               <span className="font-mono font-semibold tracking-wider text-[#fde68a]">
@@ -211,22 +211,22 @@ export default function HomePage() {
             return (
               <div
                 key={step.title}
-                className={`glass-panel glass-card-interactive rounded-2xl p-5 sm:p-6 ${step.borderHover}`}
+                className={`glass-panel glass-card-interactive rounded-2xl p-6 sm:p-6 ${step.borderHover}`}
               >
                 <div className="relative flex items-center justify-between">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl border border-[#a855f7]/35 bg-gradient-to-br ${step.accent} ${step.iconColor} shadow-[0_0_18px_rgba(124,58,237,0.22)]`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl border border-[#a855f7]/35 bg-gradient-to-br ${step.accent} ${step.iconColor} shadow-[0_0_18px_rgba(124,58,237,0.22)]`}
                   >
-                    <Icon className="h-4.5 w-4.5" />
+                    <Icon className="h-5 w-5" />
                   </div>
-                  <span className="font-display text-xs font-semibold tracking-wider text-[#7dd3fc]/75">
+                  <span className="font-display text-sm font-semibold tracking-wider text-[#9dd8fb]">
                     0{i + 1}
                   </span>
                 </div>
-                <h2 className="relative mt-4 font-display text-lg font-semibold text-[#f4f2ff]">
+                <h2 className="relative mt-4 font-display text-[20px] font-semibold leading-snug text-[#f6f4ff] sm:text-[21px]">
                   {step.title}
                 </h2>
-                <p className="relative mt-1.5 text-xs leading-relaxed text-[#b2b9d8] sm:text-[13px]">
+                <p className="relative mt-2 text-[15px] leading-relaxed text-[#c9d1ec]">
                   {step.description}
                 </p>
               </div>
@@ -238,11 +238,11 @@ export default function HomePage() {
       {/* Transparent gradient footer */}
       <footer className="safe-pb relative z-20 bg-gradient-to-t from-[#03081a]/90 via-[#03081a]/55 to-transparent px-5 pt-10 text-center">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-[#a855f7]/22 bg-[#071029]/65 px-5 py-4 text-center backdrop-blur-sm">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
+          <div className="w-full max-w-2xl rounded-2xl border border-[#a855f7]/24 bg-[#071029]/72 px-6 py-4.5 text-center backdrop-blur-sm">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8fd8fc] sm:text-[13px]">
               Privacy Policy
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#c6d0ea] sm:text-[13px]">
+            <p className="mt-2 text-sm leading-relaxed text-[#d2daef] sm:text-[15px]">
               Your wishes are personal and should remain that way. Wishes are stored
               separately from public lanterns and always protected by server-side
               Firestore security rules, so only the sky owner can open them at
@@ -250,12 +250,12 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#b4c0e0]">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[13px] text-[#c8d2ec] sm:text-sm">
             <span>Server-sealed with Firestore security rules</span>
-            <span className="text-[#fde68a]/50">·</span>
+            <span className="text-[#fde68a]/60">·</span>
             <Link
               href="/privacy"
-              className="underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
+              className="font-medium underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
             >
               Privacy Policy
             </Link>

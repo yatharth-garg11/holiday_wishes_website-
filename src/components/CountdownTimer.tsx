@@ -51,8 +51,8 @@ export function CountdownTimer({
   if (unlocked) {
     return (
       <div
-        className={`inline-flex items-center gap-2 rounded-full border border-[#f5d076]/55 bg-gradient-to-r from-[#f5d076]/18 via-[#7c3aed]/24 to-[#0ea5e9]/20 px-3.5 py-1.5 text-[#fef3c7] shadow-[0_0_24px_rgba(245,208,118,0.26)] backdrop-blur-md ${
-          compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm"
+        className={`inline-flex items-center gap-2 rounded-full border border-[#f5d076]/55 bg-gradient-to-r from-[#f5d076]/18 via-[#7c3aed]/24 to-[#0ea5e9]/20 px-4 py-1.5 text-[#fef3c7] shadow-[0_0_24px_rgba(245,208,118,0.26)] backdrop-blur-md ${
+          compact ? "text-xs sm:text-[13px]" : "text-sm sm:text-[15px]"
         }`}
       >
         <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function CountdownTimer({
   if (compact) {
     return (
       <div
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/35 bg-[#0c0929]/80 px-3 py-1.5 text-xs text-[#e6e2ff] shadow-[0_0_16px_rgba(124,58,237,0.2)] backdrop-blur-md"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/35 bg-[#0c0929]/80 px-3.5 py-1.5 text-[13px] text-[#e6e2ff] shadow-[0_0_16px_rgba(124,58,237,0.2)] backdrop-blur-md sm:text-sm"
         aria-live="off"
       >
         <Lock className="h-3 w-3 shrink-0 text-[#38bdf8]" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function CountdownTimer({
               <span className="electric-shimmer-text tabular-nums font-display text-2xl font-semibold leading-none sm:text-4xl">
                 {u.value}
               </span>
-              <span className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-[#9ea3c9]">
+              <span className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.15em] text-[#b8bee0] sm:text-xs">
                 {u.label}
               </span>
             </div>
@@ -114,8 +114,8 @@ export function CountdownTimer({
           </React.Fragment>
         ))}
       </div>
-      <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-[#b6bce0]/90">
-        <Lock className="h-3 w-3 text-[#c084fc]" aria-hidden="true" />
+      <div className="flex items-center gap-1.5 text-[13px] font-medium tracking-wide text-[#c8cee9]">
+        <Lock className="h-3.5 w-3.5 text-[#c084fc]" aria-hidden="true" />
         <span>Sealed until {dateLabel}</span>
       </div>
     </div>

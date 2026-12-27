@@ -23,9 +23,9 @@ export default function PrivacyPage() {
         </Link>
         <Link
           href="/"
-          className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#e6e2ff]"
+          className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-[#ece8ff]"
         >
-          <ArrowLeft className="h-3.5 w-3.5 text-[#7dd3fc]" />
+          <ArrowLeft className="h-4 w-4 text-[#7dd3fc]" />
           Home
         </Link>
       </header>
@@ -34,23 +34,23 @@ export default function PrivacyPage() {
         <div className="animate-fade-up glass-panel rounded-3xl p-6 sm:p-9">
           <div className="flex items-center gap-2.5 text-[#7dd3fc]">
             <ShieldCheck className="h-5 w-5 text-[#c084fc]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.16em]">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] sm:text-[13px]">
               Privacy Policy
             </span>
           </div>
           <h1 className="mt-2 font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl">
             Simple, honest privacy for your holiday wishes
           </h1>
-          <p className="mt-2 text-xs text-[#9196be]">Last updated: December 25, 2026</p>
+          <p className="mt-2.5 text-[13px] text-[#aeb4d8] sm:text-sm">Last updated: December 25, 2026</p>
 
-          <div className="mt-7 space-y-6 text-sm leading-relaxed text-[#ccd0eb]">
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+          <div className="mt-7 space-y-6 text-[15px] leading-relaxed text-[#d2d7ee]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 1. What we collect
               </h2>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] text-[#b2b7d9]">
+              <ul className="mt-2.5 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[#c6cde8]">
                 <li>
-                  <strong className="text-[#f4f2ff]">Sky owners (Google Sign-In):</strong> Your Firebase account ID,
+                  <strong className="text-[#f4f2ff]">Sky owners (Google or Email/Password Sign-In):</strong> Your Firebase account ID,
                   display name, email (managed by Firebase Auth), sky name, and chosen time
                   zone so you can manage your sky and open wishes at midnight.
                 </li>
@@ -67,11 +67,11 @@ export default function PrivacyPage() {
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 2. How the midnight seal &amp; moderation work
               </h2>
-              <p className="mt-2 text-[13px] text-[#b2b7d9]">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Public lantern appearance data (nickname, color, shape, and launch status)
                 is stored separately from the wish text. Firestore security rules enforce
                 the midnight lock for regular users: sky owners and visitors cannot read a
@@ -81,11 +81,11 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 3. Sharing codes &amp; privacy
               </h2>
-              <p className="mt-2 text-[13px] text-[#b2b7d9]">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Each sky receives a 4-digit share code (plus an unguessable direct link).
                 Skies and codes cannot be browsed or listed publicly. Anyone with the
                 4-digit code can view the unlit rockets and add a new firework wish, while
@@ -93,33 +93,33 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 4. Moderation, reporting &amp; deletion
               </h2>
-              <p className="mt-2 text-[13px] text-[#b2b7d9]">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Sky owners can delete any firework (removing both the rocket and its sealed
                 wish) or report abusive content at any time. Owners can also delete an
                 entire sky from their dashboard.
               </p>
             </section>
 
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 5. Third-party services &amp; no ads
               </h2>
-              <p className="mt-2 text-[13px] text-[#b2b7d9]">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Midnight Wishes runs on Google Firebase (Authentication and Cloud
                 Firestore). We do not sell your data, run behavioral advertising, or share
                 private wishes with third parties.
               </p>
             </section>
 
-            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
-              <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
+            <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-5 transition hover:border-[#38bdf8]/35">
+              <h2 className="font-display text-xl font-semibold text-[#e0f2fe]">
                 6. Demo mode
               </h2>
-              <p className="mt-2 text-[13px] text-[#b2b7d9]">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 When trying the Demo Sky, all demo rockets and wishes stay strictly inside
                 your browser&apos;s local storage and are never sent to a server.
               </p>

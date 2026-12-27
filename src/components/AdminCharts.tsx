@@ -17,14 +17,14 @@ export function DailyRegistrationsChart({ data }: DailyRegistrationsChartProps) 
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-medium text-[#9ea3c9]">
+          <p className="text-[13px] font-medium text-[#b4bae0]">
             Last {data.length} days (IST) ·{" "}
             <strong className="text-[#e0f2fe]">{totalInWindow}</strong> joined
           </p>
         </div>
         {activePoint && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/30 bg-[#090d2b]/80 px-3 py-1 text-[11px]">
-            <span className="text-[#9ea3c9]">{activePoint.label}:</span>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/30 bg-[#090d2b]/80 px-3 py-1 text-[13px]">
+            <span className="text-[#b4bae0]">{activePoint.label}:</span>
             <span className="font-bold tabular-nums text-[#7dd3fc]">
               {activePoint.registrations} {activePoint.registrations === 1 ? "user" : "users"}
             </span>
@@ -59,8 +59,8 @@ export function DailyRegistrationsChart({ data }: DailyRegistrationsChartProps) 
             >
               {point.registrations > 0 && (
                 <span
-                  className={`mb-1 text-[10px] font-semibold tabular-nums transition ${
-                    isHovered || isToday ? "text-[#fde68a]" : "text-[#9ea3c9] opacity-0 group-hover:opacity-100 sm:opacity-100"
+                  className={`mb-1 text-[11px] font-semibold tabular-nums transition ${
+                    isHovered || isToday ? "text-[#fde68a]" : "text-[#b4bae0] opacity-0 group-hover:opacity-100 sm:opacity-100"
                   }`}
                 >
                   {point.registrations}
@@ -82,7 +82,7 @@ export function DailyRegistrationsChart({ data }: DailyRegistrationsChartProps) 
       </div>
 
       {/* X-axis sparse labels so mobile stays clean */}
-      <div className="flex justify-between px-2 text-[10px] text-[#8388b0]">
+      <div className="flex justify-between px-2 text-xs text-[#a8b0d6]">
         <span>{data[0]?.label}</span>
         <span>{data[Math.floor(data.length / 2)]?.label}</span>
         <span className="font-semibold text-[#7dd3fc]">Today</span>
@@ -102,9 +102,9 @@ export function ActivityOverviewChart({ data }: ActivityOverviewChartProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#c4b5fd]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex items-center gap-1.5 text-[#d4b8fe]">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#a855f7]" />
             Skies ({totalSkies})
           </span>
@@ -113,7 +113,7 @@ export function ActivityOverviewChart({ data }: ActivityOverviewChartProps) {
             Wishes ({totalWishes})
           </span>
         </div>
-        <span className="text-[#8388b0]">14-day trend (IST)</span>
+        <span className="text-[#a8b0d6]">14-day trend (IST)</span>
       </div>
 
       <div
@@ -157,7 +157,7 @@ export function ActivityOverviewChart({ data }: ActivityOverviewChartProps) {
         })}
       </div>
 
-      <div className="flex justify-between px-2 text-[10px] text-[#8388b0]">
+      <div className="flex justify-between px-2 text-xs text-[#a8b0d6]">
         <span>{data[0]?.label}</span>
         <span>{data[Math.floor(data.length / 2)]?.label}</span>
         <span className="font-semibold text-[#fde68a]">Today</span>

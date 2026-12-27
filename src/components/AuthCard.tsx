@@ -71,10 +71,10 @@ function GoogleIcon() {
 }
 
 const INPUT_CLASS =
-  "min-h-[46px] w-full rounded-xl border border-white/[0.11] bg-[#060516]/85 pl-10 pr-4 text-sm text-[#f4f2ff] placeholder-[#686e96] outline-none transition-colors duration-200 focus:border-[#38bdf8]/70 focus:bg-[#07061d] focus:ring-2 focus:ring-[#38bdf8]/15";
+  "min-h-[48px] w-full rounded-xl border border-white/[0.13] bg-[#060516]/85 pl-11 pr-4 text-base text-[#f4f2ff] placeholder-[#7f85ab] outline-none transition-colors duration-200 focus:border-[#38bdf8]/70 focus:bg-[#07061d] focus:ring-2 focus:ring-[#38bdf8]/15";
 
 const LABEL_CLASS =
-  "block text-[11px] font-medium tracking-[0.04em] text-[#b9bedf]";
+  "block text-[15px] font-medium tracking-[0.01em] text-[#d5daf2]";
 
 export function AuthCard({
   variant = "default",
@@ -324,26 +324,26 @@ export function AuthCard({
   const isTabMode = mode === "login" || mode === "signup";
 
   return (
-    <div className="mx-auto w-full max-w-[420px]">
+    <div className="mx-auto w-full max-w-[468px]">
       {/* Logo placed neatly above the authentication card */}
       <div className="mb-7 flex flex-col items-center text-center">
         <Link href="/" className="group inline-flex flex-col items-center gap-3">
-          <BrandLogo className="h-12 w-12 transition-transform duration-300 group-hover:scale-105" />
-          <span className="font-display text-2xl font-semibold tracking-tight text-[#f6f4ff]">
+          <BrandLogo className="h-12 w-12 transition-transform duration-300 group-hover:scale-105 sm:h-13 sm:w-13" />
+          <span className="font-display text-2xl font-semibold tracking-tight text-[#f6f4ff] sm:text-[26px]">
             Midnight Wishes
           </span>
         </Link>
 
         {isAdmin && (
-          <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/30 bg-[#fde68a]/[0.08] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#fde68a]">
-            <ShieldCheck className="h-3 w-3" />
+          <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/35 bg-[#fde68a]/[0.08] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#fde68a]">
+            <ShieldCheck className="h-3.5 w-3.5" />
             Owner Console
           </span>
         )}
       </div>
 
       {/* Centered glassmorphic card */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0b0920]/76 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.58),0_0_48px_rgba(124,58,237,0.08)] backdrop-blur-xl sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0b0920]/78 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.58),0_0_48px_rgba(124,58,237,0.08)] backdrop-blur-xl sm:p-9">
         {/* Subtle champagne-gold hairline sheen at top edge */}
         <div
           aria-hidden="true"
@@ -355,11 +355,11 @@ export function AuthCard({
           <div
             role="tablist"
             aria-label="Authentication mode"
-            className="relative mb-6 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#060516]/80 p-1"
+            className="relative mb-7 grid grid-cols-2 rounded-xl border border-white/[0.09] bg-[#060516]/80 p-1"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg border border-white/[0.1] bg-gradient-to-r from-[#7c3aed]/35 via-[#6366f1]/30 to-[#38bdf8]/25 shadow-[0_2px_12px_rgba(99,102,241,0.22)] transition-transform duration-300 ease-out"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg border border-white/[0.12] bg-gradient-to-r from-[#7c3aed]/35 via-[#6366f1]/30 to-[#38bdf8]/25 shadow-[0_2px_12px_rgba(99,102,241,0.22)] transition-transform duration-300 ease-out"
               style={{
                 transform: mode === "signup" ? "translateX(100%)" : "translateX(0%)",
               }}
@@ -370,8 +370,8 @@ export function AuthCard({
               aria-selected={mode === "login"}
               onClick={() => switchMode("login")}
               disabled={isBusy}
-              className={`relative z-10 min-h-[38px] rounded-lg text-xs font-semibold tracking-wide transition-colors duration-200 ${
-                mode === "login" ? "text-[#f8f6ff]" : "text-[#8e94bd] hover:text-[#d4d8f3]"
+              className={`relative z-10 min-h-[42px] rounded-lg text-[15px] font-semibold tracking-wide transition-colors duration-200 ${
+                mode === "login" ? "text-[#f8f6ff]" : "text-[#a4aad0] hover:text-[#e4e7ff]"
               }`}
             >
               Log In
@@ -382,8 +382,8 @@ export function AuthCard({
               aria-selected={mode === "signup"}
               onClick={() => switchMode("signup")}
               disabled={isBusy}
-              className={`relative z-10 min-h-[38px] rounded-lg text-xs font-semibold tracking-wide transition-colors duration-200 ${
-                mode === "signup" ? "text-[#f8f6ff]" : "text-[#8e94bd] hover:text-[#d4d8f3]"
+              className={`relative z-10 min-h-[42px] rounded-lg text-[15px] font-semibold tracking-wide transition-colors duration-200 ${
+                mode === "signup" ? "text-[#f8f6ff]" : "text-[#a4aad0] hover:text-[#e4e7ff]"
               }`}
             >
               Sign Up
@@ -395,7 +395,7 @@ export function AuthCard({
         {error && (
           <div
             role="alert"
-            className="animate-auth-enter mb-4 flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-500/12 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200"
+            className="animate-auth-enter mb-5 flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/12 px-4 py-3 text-sm leading-relaxed text-rose-100"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
             <span>{error}</span>
@@ -405,7 +405,7 @@ export function AuthCard({
         {notice && (
           <div
             role="status"
-            className="animate-auth-enter mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-400/30 bg-emerald-500/12 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100"
+            className="animate-auth-enter mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-4 py-3 text-sm leading-relaxed text-emerald-100"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
             <span>{notice}</span>
@@ -414,24 +414,24 @@ export function AuthCard({
 
         {/* LOG IN MODE */}
         {mode === "login" && (
-          <form key="login" onSubmit={handleLoginSubmit} noValidate className="animate-auth-enter space-y-4">
+          <form key="login" onSubmit={handleLoginSubmit} noValidate className="animate-auth-enter space-y-5">
             <div className="mb-1 text-center">
-              <h1 className="font-display text-2xl font-semibold text-[#f8f6ff]">
+              <h1 className="font-display text-[28px] font-semibold leading-tight text-[#f8f6ff] sm:text-[32px]">
                 Welcome back
               </h1>
-              <p className="mt-1 text-xs text-[#959bc2]">
+              <p className="mt-1.5 text-[15px] leading-relaxed text-[#b2b8dc]">
                 {isAdmin
                   ? "Sign in with your authorized owner account."
                   : "Sign in to manage your midnight sky."}
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="auth-login-email" className={LABEL_CLASS}>
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-login-email"
                   type="email"
@@ -446,8 +446,8 @@ export function AuthCard({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
                 <label htmlFor="auth-login-password" className={LABEL_CLASS}>
                   Password
                 </label>
@@ -455,13 +455,13 @@ export function AuthCard({
                   type="button"
                   onClick={() => switchMode("forgot")}
                   disabled={isBusy}
-                  className="text-[11px] font-medium text-[#7dd3fc] transition hover:text-[#fde68a]"
+                  className="text-sm font-medium text-[#7dd3fc] transition hover:text-[#fde68a]"
                 >
                   Forgot password?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-login-password"
                   type={showPassword ? "text" : "password"}
@@ -471,15 +471,15 @@ export function AuthCard({
                   placeholder="Enter your password"
                   disabled={isBusy}
                   required
-                  className={`${INPUT_CLASS} pr-11`}
+                  className={`${INPUT_CLASS} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#7e85b0] transition hover:bg-white/[0.06] hover:text-[#e0e4ff]"
+                  className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#9198c2] transition hover:bg-white/[0.06] hover:text-[#e8ebff]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
             </div>
@@ -487,7 +487,7 @@ export function AuthCard({
             <button
               type="submit"
               disabled={isBusy}
-              className="btn-electric mt-2 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+              className="btn-electric mt-2 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -503,12 +503,12 @@ export function AuthCard({
 
         {/* SIGN UP MODE (disabled on admin console) */}
         {mode === "signup" && !isAdmin && (
-          <form key="signup" onSubmit={handleSignupSubmit} noValidate className="animate-auth-enter space-y-4">
+          <form key="signup" onSubmit={handleSignupSubmit} noValidate className="animate-auth-enter space-y-4.5">
             <div className="mb-1 text-center">
-              <h1 className="font-display text-2xl font-semibold text-[#f8f6ff]">
+              <h1 className="font-display text-[28px] font-semibold leading-tight text-[#f8f6ff] sm:text-[32px]">
                 Create your account
               </h1>
-              <p className="mt-1 text-xs text-[#959bc2]">
+              <p className="mt-1.5 text-[15px] leading-relaxed text-[#b2b8dc]">
                 Start collecting sealed New Year wishes.
               </p>
             </div>
@@ -518,7 +518,7 @@ export function AuthCard({
                 Name
               </label>
               <div className="relative">
-                <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-signup-name"
                   type="text"
@@ -539,7 +539,7 @@ export function AuthCard({
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-signup-email"
                   type="email"
@@ -559,7 +559,7 @@ export function AuthCard({
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-signup-password"
                   type={showPassword ? "text" : "password"}
@@ -569,33 +569,33 @@ export function AuthCard({
                   placeholder="At least 8 characters"
                   disabled={isBusy}
                   required
-                  className={`${INPUT_CLASS} pr-11`}
+                  className={`${INPUT_CLASS} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#7e85b0] transition hover:bg-white/[0.06] hover:text-[#e0e4ff]"
+                  className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#9198c2] transition hover:bg-white/[0.06] hover:text-[#e8ebff]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
 
               {/* Password strength indicator */}
               {password.length > 0 && (
-                <div className="pt-1">
+                <div className="pt-1.5">
                   <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
                     {[1, 2, 3, 4].map((segment) => (
                       <span
                         key={segment}
-                        className={`h-1 rounded-full transition-colors duration-300 ${
-                          segment <= strength.score ? strength.barColor : "bg-white/[0.1]"
+                        className={`h-1.5 rounded-full transition-colors duration-300 ${
+                          segment <= strength.score ? strength.barColor : "bg-white/[0.12]"
                         }`}
                       />
                     ))}
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-                    <span className="truncate text-[#8e94bd]">{strength.hint}</span>
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px]">
+                    <span className="text-[#aeb4d8]">{strength.hint}</span>
                     <span className={`shrink-0 font-semibold ${strength.textColor}`}>
                       {strength.label}
                     </span>
@@ -609,7 +609,7 @@ export function AuthCard({
                 Confirm password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-signup-confirm"
                   type={showConfirmPassword ? "text" : "password"}
@@ -619,7 +619,7 @@ export function AuthCard({
                   placeholder="Re-enter your password"
                   disabled={isBusy}
                   required
-                  className={`${INPUT_CLASS} pr-11 ${
+                  className={`${INPUT_CLASS} pr-12 ${
                     confirmPassword && confirmPassword !== password
                       ? "border-rose-400/50 focus:border-rose-400/80"
                       : ""
@@ -629,20 +629,20 @@ export function AuthCard({
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#7e85b0] transition hover:bg-white/[0.06] hover:text-[#e0e4ff]"
+                  className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#9198c2] transition hover:bg-white/[0.06] hover:text-[#e8ebff]"
                 >
-                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showConfirmPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
               {confirmPassword && confirmPassword !== password && (
-                <p className="text-[11px] text-rose-300">Passwords do not match.</p>
+                <p className="text-[13px] text-rose-300">Passwords do not match.</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isBusy}
-              className="btn-electric mt-2 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+              className="btn-electric mt-2 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -658,31 +658,31 @@ export function AuthCard({
 
         {/* FORGOT PASSWORD MODE */}
         {mode === "forgot" && (
-          <form key="forgot" onSubmit={handleForgotSubmit} noValidate className="animate-auth-enter space-y-4">
+          <form key="forgot" onSubmit={handleForgotSubmit} noValidate className="animate-auth-enter space-y-5">
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#959bc2] transition hover:text-[#f4f2ff]"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#b2b8dc] transition hover:text-[#f4f2ff]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-4 w-4" />
               Back to Log In
             </button>
 
             <div>
-              <h1 className="font-display text-2xl font-semibold text-[#f8f6ff]">
+              <h1 className="font-display text-[28px] font-semibold leading-tight text-[#f8f6ff] sm:text-[32px]">
                 Reset password
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-[#959bc2]">
+              <p className="mt-1.5 text-[15px] leading-relaxed text-[#b2b8dc]">
                 Enter your email and we&apos;ll send you a secure reset link.
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="auth-reset-email" className={LABEL_CLASS}>
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-reset-email"
                   type="email"
@@ -700,7 +700,7 @@ export function AuthCard({
             <button
               type="submit"
               disabled={isBusy}
-              className="btn-electric inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+              className="btn-electric inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -716,16 +716,16 @@ export function AuthCard({
 
         {/* LINK PASSWORD ONTO EXISTING GOOGLE ACCOUNT (disabled on admin console) */}
         {mode === "link-password-to-google" && !isAdmin && (
-          <div key="link-pw" className="animate-auth-enter space-y-4">
+          <div key="link-pw" className="animate-auth-enter space-y-5">
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#fde68a]/30 bg-[#fde68a]/10 text-[#fde68a]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#fde68a]/30 bg-[#fde68a]/10 text-[#fde68a]">
                 <Link2 className="h-5 w-5" />
               </div>
-              <h1 className="mt-3 font-display text-xl font-semibold text-[#f8f6ff]">
+              <h1 className="mt-3.5 font-display text-2xl font-semibold text-[#f8f6ff] sm:text-[26px]">
                 Account already exists
               </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#9ea4c9]">
-                <span className="font-medium text-[#e4e7ff]">{pendingLinkEmail}</span> is
+              <p className="mt-2 text-[15px] leading-relaxed text-[#b2b8dc]">
+                <span className="font-medium text-[#edf0ff]">{pendingLinkEmail}</span> is
                 already registered. If you use Google, verify below to link your
                 password while keeping your skies and wishes.
               </p>
@@ -735,7 +735,7 @@ export function AuthCard({
               type="button"
               onClick={() => void handleConfirmLinkPasswordToGoogle()}
               disabled={isBusy}
-              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#f4f2ff] px-4 text-sm font-semibold text-[#0b0820] transition hover:bg-white disabled:opacity-60"
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#f4f2ff] px-4 text-[15px] font-semibold text-[#0b0820] transition hover:bg-white disabled:opacity-60"
             >
               {googleSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -745,7 +745,7 @@ export function AuthCard({
               {googleSubmitting ? "Linking…" : "Verify with Google & Link"}
             </button>
 
-            <div className="flex items-center justify-center gap-4 pt-1 text-xs">
+            <div className="flex items-center justify-center gap-4 pt-1 text-sm">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
@@ -753,11 +753,11 @@ export function AuthCard({
               >
                 Log in with password
               </button>
-              <span className="text-white/20">·</span>
+              <span className="text-white/25">·</span>
               <button
                 type="button"
                 onClick={() => switchMode("signup")}
-                className="text-[#959bc2] transition hover:text-[#f4f2ff]"
+                className="text-[#b2b8dc] transition hover:text-[#f4f2ff]"
               >
                 Cancel
               </button>
@@ -771,28 +771,28 @@ export function AuthCard({
             key="link-google"
             onSubmit={handleConfirmLinkGoogleToPassword}
             noValidate
-            className="animate-auth-enter space-y-4"
+            className="animate-auth-enter space-y-5"
           >
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/10 text-[#7dd3fc]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/10 text-[#7dd3fc]">
                 <Link2 className="h-5 w-5" />
               </div>
-              <h1 className="mt-3 font-display text-xl font-semibold text-[#f8f6ff]">
+              <h1 className="mt-3.5 font-display text-2xl font-semibold text-[#f8f6ff] sm:text-[26px]">
                 Link Google account
               </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#9ea4c9]">
+              <p className="mt-2 text-[15px] leading-relaxed text-[#b2b8dc]">
                 Enter your password for{" "}
-                <span className="font-medium text-[#e4e7ff]">{pendingLinkEmail}</span> to
+                <span className="font-medium text-[#edf0ff]">{pendingLinkEmail}</span> to
                 connect Google sign-in without losing your skies or wishes.
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="auth-link-password" className={LABEL_CLASS}>
                 Existing password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e85b0]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#9198c2]" />
                 <input
                   id="auth-link-password"
                   type={showPassword ? "text" : "password"}
@@ -802,15 +802,15 @@ export function AuthCard({
                   placeholder="Enter your password"
                   disabled={isBusy}
                   required
-                  className={`${INPUT_CLASS} pr-11`}
+                  className={`${INPUT_CLASS} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#7e85b0] transition hover:bg-white/[0.06] hover:text-[#e0e4ff]"
+                  className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#9198c2] transition hover:bg-white/[0.06] hover:text-[#e8ebff]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
             </div>
@@ -818,7 +818,7 @@ export function AuthCard({
             <button
               type="submit"
               disabled={isBusy}
-              className="btn-electric inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+              className="btn-electric inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -833,7 +833,7 @@ export function AuthCard({
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className="w-full text-center text-xs text-[#959bc2] transition hover:text-[#f4f2ff]"
+              className="w-full text-center text-sm text-[#b2b8dc] transition hover:text-[#f4f2ff]"
             >
               Cancel
             </button>
@@ -844,18 +844,18 @@ export function AuthCard({
         {isTabMode && (
           <>
             <div className="my-5 flex items-center gap-3" aria-hidden="true">
-              <div className="h-px flex-1 bg-white/[0.09]" />
-              <span className="text-[11px] font-medium lowercase tracking-wider text-[#7f86b0]">
+              <div className="h-px flex-1 bg-white/[0.11]" />
+              <span className="text-[13px] font-medium lowercase tracking-wider text-[#9ea4c9]">
                 or
               </span>
-              <div className="h-px flex-1 bg-white/[0.09]" />
+              <div className="h-px flex-1 bg-white/[0.11]" />
             </div>
 
             <button
               type="button"
               onClick={() => void handleGoogleClick()}
               disabled={isBusy}
-              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#f4f2ff] px-4 text-sm font-semibold text-[#0b0820] shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition duration-200 hover:bg-white active:scale-[0.99] disabled:opacity-60"
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#f4f2ff] px-4 text-[15px] font-semibold text-[#0b0820] shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition duration-200 hover:bg-white active:scale-[0.99] disabled:opacity-60"
             >
               {googleSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin text-[#4f46e5]" />
@@ -872,7 +872,7 @@ export function AuthCard({
         <div className="mt-5 text-center">
           <Link
             href="/s/demo-aurora-2027"
-            className="text-xs font-medium text-[#8fa6d4] transition hover:text-[#fde68a]"
+            className="text-sm font-medium text-[#b5c7ea] transition hover:text-[#fde68a]"
           >
             Preview the Demo Sky first →
           </Link>
@@ -943,17 +943,17 @@ export function EmailVerificationCard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[420px]">
+    <div className="mx-auto w-full max-w-[468px]">
       <div className="mb-7 flex flex-col items-center text-center">
         <Link href="/" className="group inline-flex flex-col items-center gap-3">
-          <BrandLogo className="h-12 w-12 transition-transform duration-300 group-hover:scale-105" />
-          <span className="font-display text-2xl font-semibold tracking-tight text-[#f6f4ff]">
+          <BrandLogo className="h-12 w-12 transition-transform duration-300 group-hover:scale-105 sm:h-13 sm:w-13" />
+          <span className="font-display text-2xl font-semibold tracking-tight text-[#f6f4ff] sm:text-[26px]">
             Midnight Wishes
           </span>
         </Link>
       </div>
 
-      <div className="animate-auth-enter relative overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0b0920]/76 p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.58)] backdrop-blur-xl sm:p-8">
+      <div className="animate-auth-enter relative overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0b0920]/78 p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.58)] backdrop-blur-xl sm:p-9">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#fde68a]/45 to-transparent"
@@ -963,19 +963,19 @@ export function EmailVerificationCard({
           <MailCheck className="h-6 w-6" />
         </div>
 
-        <h1 className="mt-4 font-display text-2xl font-semibold text-[#f8f6ff]">
+        <h1 className="mt-4 font-display text-[28px] font-semibold leading-tight text-[#f8f6ff] sm:text-[32px]">
           Verify your email
         </h1>
-        <p className="mt-2 text-xs leading-relaxed text-[#9ea4c9] sm:text-sm">
+        <p className="mt-2.5 text-[15px] leading-relaxed text-[#b2b8dc]">
           We sent a verification link to{" "}
-          <span className="font-medium text-[#e4e7ff]">{user.email}</span>. Click it to
+          <span className="font-medium text-[#edf0ff]">{user.email}</span>. Click it to
           activate your account.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/12 px-3.5 py-2.5 text-left text-xs text-rose-200"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-rose-400/35 bg-rose-500/12 px-4 py-3 text-left text-sm text-rose-100"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
             <span>{error}</span>
@@ -985,19 +985,19 @@ export function EmailVerificationCard({
         {notice && (
           <div
             role="status"
-            className="mt-4 flex items-start gap-2 rounded-xl border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3.5 py-2.5 text-left text-xs text-[#bae6fd]"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/10 px-4 py-3 text-left text-sm text-[#ccebff]"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7dd3fc]" />
             <span>{notice}</span>
           </div>
         )}
 
-        <div className="mt-6 space-y-2.5">
+        <div className="mt-6 space-y-3">
           <button
             type="button"
             onClick={() => void handleCheckVerified()}
             disabled={checking}
-            className="btn-electric inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
+            className="btn-electric inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
             {checking ? "Checking status…" : "I've verified — continue"}
@@ -1007,12 +1007,12 @@ export function EmailVerificationCard({
             type="button"
             onClick={() => void handleResend()}
             disabled={resending || cooldown > 0}
-            className="btn-ghost-glow inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-[#e0e4ff] disabled:opacity-55"
+            className="btn-ghost-glow inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-[#e6e9ff] disabled:opacity-55"
           >
             {resending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Mail className="h-3.5 w-3.5 text-[#7dd3fc]" />
+              <Mail className="h-4 w-4 text-[#7dd3fc]" />
             )}
             {cooldown > 0
               ? `Resend email (${cooldown}s)`
@@ -1025,9 +1025,9 @@ export function EmailVerificationCard({
         <button
           type="button"
           onClick={onSignOut}
-          className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-[#8e94bd] transition hover:text-[#f4f2ff]"
+          className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#aeb4d8] transition hover:text-[#f4f2ff]"
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="h-4 w-4" />
           Sign out &amp; use another account
         </button>
       </div>

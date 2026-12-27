@@ -709,7 +709,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         {isOwner && shareOpen && (
           <div className="animate-sheet-up glass-panel mx-auto mt-3 w-full max-w-lg rounded-2xl border-[#a855f7]/35 p-4">
             <div className="mb-2.5 flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#e0f2fe]">
+              <p className="text-sm font-semibold text-[#e0f2fe]">
                 {sky.shareCode
                   ? "Share this 4-digit code with friends"
                   : "Invite friends to add fireworks"}
@@ -733,7 +733,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           {greeting && (
             <div className="mb-2.5 flex flex-col items-center gap-1.5">
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur-md ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[13px] font-semibold tracking-wide backdrop-blur-md sm:text-sm ${
                   greeting.tone === "midnight"
                     ? "border-[#fde68a]/55 bg-[#26180c]/55 text-[#fef3c7] shadow-[0_0_20px_rgba(245,208,118,0.22)]"
                     : greeting.tone === "returning"
@@ -754,7 +754,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <span>{greeting.pill}</span>
               </div>
               {greeting.sub && (
-                <p className="max-w-md px-2 text-xs leading-relaxed text-[#c7d2f0]">
+                <p className="max-w-lg px-2 text-[13px] leading-relaxed text-[#d2dcf4] sm:text-sm">
                   {greeting.sub}
                 </p>
               )}
@@ -770,7 +770,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           >
             {sky.name}
           </h1>
-          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#aeb3d6] sm:text-sm">
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm text-[#c4c9e8] sm:text-[15px]">
             <span>
               {rockets.length} {rockets.length === 1 ? "lantern" : "lanterns"} in the sky
             </span>
@@ -793,8 +793,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
             >
               <div className="flex flex-col items-center sm:items-start">
                 <span
-                  className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${
-                    isUnlocked ? "text-[#fde68a]" : "text-[#9ec5f5]"
+                  className={`text-xs font-semibold uppercase tracking-[0.18em] ${
+                    isUnlocked ? "text-[#fde68a]" : "text-[#b6d5fa]"
                   }`}
                 >
                   Your 4-Digit Sky Code
@@ -808,17 +808,17 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <button
                   type="button"
                   onClick={() => void handleQuickCopyCode()}
-                  className="btn-electric inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:flex-none"
+                  className="btn-electric inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold sm:flex-none"
                   aria-label="Copy 4-digit sky code"
                 >
                   {copiedCodeInline ? (
                     <>
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-4 w-4" />
                       Copied!
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-4 w-4" />
                       Copy Code
                     </>
                   )}
@@ -826,7 +826,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <button
                   type="button"
                   onClick={handleQuickWhatsApp}
-                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/22 px-3.5 py-2 text-xs font-semibold text-emerald-100 transition hover:border-emerald-300/75 hover:bg-emerald-500/32 active:scale-95 sm:flex-none"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/22 px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:border-emerald-300/75 hover:bg-emerald-500/32 active:scale-95 sm:flex-none"
                   aria-label="Share code on WhatsApp"
                 >
                   <MessageCircle className="h-4 w-4 text-emerald-300" />
@@ -858,10 +858,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               <div className="animate-glow-pulse rounded-full border border-[#a855f7]/40 bg-[#140e38]/75 p-4">
                 <Sparkles className="h-7 w-7 text-[#7dd3fc]" />
               </div>
-              <p className="mt-4 font-display text-lg text-[#f4f2ff] sm:text-xl">
+              <p className="mt-4 font-display text-xl text-[#f4f2ff] sm:text-2xl">
                 The sky is waiting for its first spark
               </p>
-              <p className="mt-1.5 max-w-xs text-xs text-[#a6abcf] sm:text-sm">
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#bcc2e3] sm:text-[15px]">
                 {isOwner
                   ? "Share your 4-digit code above so friends can send up sealed New Year wishes."
                   : "Be the first to send a lantern wish into this sky!"}
@@ -930,7 +930,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
                       {/* Lock pill before midnight, glowing tag after */}
                       <span
-                        className={`relative mt-1 inline-flex max-w-[88px] items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md transition duration-300 sm:max-w-[104px] sm:px-2.5 sm:text-[11px] ${
+                        className={`relative mt-1 inline-flex max-w-[96px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md transition duration-300 sm:max-w-[116px] sm:text-xs ${
                           isUnlocked && !rocket.lit
                             ? "border-[#f5d076]/65 bg-[#120e3a]/90 text-[#fef3c7] shadow-[0_0_16px_rgba(245,208,118,0.3)] group-hover:border-[#fde68a]"
                             : isUnlocked && rocket.lit
@@ -1041,7 +1041,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               <button
                 type="button"
                 onClick={handleBurstNext}
-                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold tracking-wide"
+                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold tracking-wide"
               >
                 <Sparkles className="h-4 w-4" />
                 {litCount < rockets.length
@@ -1062,7 +1062,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               <button
                 type="button"
                 onClick={() => setComposerOpen(true)}
-                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold tracking-wide"
+                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold tracking-wide"
               >
                 <Sparkles className="h-4 w-4" />
                 Send a Firework Wish
@@ -1071,7 +1071,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <button
                   type="button"
                   onClick={() => setShareOpen((v) => !v)}
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#38bdf8]/50 bg-[#0f1c47]/90 px-4 text-xs font-bold text-[#e0f2fe] shadow-[0_0_20px_rgba(56,189,248,0.2)] transition hover:border-[#38bdf8]/80 hover:bg-[#172863] active:scale-95"
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#38bdf8]/50 bg-[#0f1c47]/90 px-4 text-sm font-bold text-[#e0f2fe] shadow-[0_0_20px_rgba(56,189,248,0.2)] transition hover:border-[#38bdf8]/80 hover:bg-[#172863] active:scale-95"
                 >
                   <Share2 className="h-4 w-4 text-[#7dd3fc]" />
                   Share
@@ -1080,12 +1080,12 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
             </div>
           )}
 
-          <div className="flex items-center gap-3 text-[11px] text-[#8388b0]">
-            <Link href="/dashboard" className="transition hover:text-[#7dd3fc]">
+          <div className="flex items-center gap-3.5 text-[13px] text-[#aeb4d8]">
+            <Link href="/dashboard" className="font-medium transition hover:text-[#7dd3fc]">
               Create your own sky
             </Link>
-            <span className="text-[#a855f7]/45">·</span>
-            <Link href="/privacy" className="transition hover:text-[#7dd3fc]">
+            <span className="text-[#a855f7]/55">·</span>
+            <Link href="/privacy" className="font-medium transition hover:text-[#7dd3fc]">
               Privacy
             </Link>
           </div>

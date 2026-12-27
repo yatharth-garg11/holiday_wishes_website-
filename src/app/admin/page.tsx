@@ -595,19 +595,19 @@ export default function AdminDashboardPage() {
         {isAuthScreen ? (
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#a6abcf] transition hover:text-[#f4f2ff]"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-[#c5cae6] transition hover:text-[#f4f2ff]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-4 w-4" />
             Home
           </Link>
         ) : (
           <Link href="/" className="group inline-flex min-w-0 items-center gap-2.5">
             <BrandLogo className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
             <div className="min-w-0">
-              <span className="block truncate font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
+              <span className="block truncate font-display text-lg font-semibold text-[#f4f2ff] sm:text-xl">
                 Midnight Wishes
               </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fde68a]/85">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#fde68a]/90">
                 Owner Console
               </span>
             </div>
@@ -620,10 +620,10 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void handleManualRefresh()}
               disabled={isAnyLoading}
-              className="btn-ghost-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#e0f2fe] disabled:opacity-60"
+              className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-[#e0f2fe] disabled:opacity-60"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-[#38bdf8] ${isAnyLoading ? "animate-spin" : ""}`}
+                className={`h-4 w-4 text-[#38bdf8] ${isAnyLoading ? "animate-spin" : ""}`}
               />
               <span className="hidden sm:inline">Refresh</span>
             </button>
@@ -632,9 +632,9 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="btn-ghost-glow inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#d4d8f3]"
+              className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium text-[#e4e7f8]"
             >
-              <LogOut className="h-3.5 w-3.5 text-[#c084fc]" />
+              <LogOut className="h-4 w-4 text-[#c084fc]" />
               <span className="hidden sm:inline">Sign out</span>
             </button>
           )}
@@ -685,7 +685,7 @@ export default function AdminDashboardPage() {
             Checking admin authorization…
           </div>
         ) : !isAdmin ? (
-          <div className="glass-panel animate-auth-enter relative mx-auto w-full max-w-[420px] overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0b0920]/76 p-7 text-center shadow-[0_24px_70px_rgba(0,0,0,0.58)] backdrop-blur-xl sm:p-9">
+          <div className="glass-panel animate-auth-enter relative mx-auto w-full max-w-[468px] overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0b0920]/78 p-7 text-center shadow-[0_24px_70px_rgba(0,0,0,0.58)] backdrop-blur-xl sm:p-9">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#fde68a]/40 to-transparent"
@@ -693,23 +693,23 @@ export default function AdminDashboardPage() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#fde68a]/25 bg-[#fde68a]/[0.08] text-[#fde68a]">
               <ShieldAlert className="h-6 w-6" />
             </div>
-            <h1 className="mt-5 font-display text-2xl font-semibold text-[#f8f6ff]">
+            <h1 className="mt-5 font-display text-[28px] font-semibold leading-tight text-[#f8f6ff] sm:text-[32px]">
               Access Denied
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#a6abcf]">
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#b8bee0]">
               You do not have permission to access this page.
             </p>
-            <div className="mt-7 flex flex-col gap-2.5">
+            <div className="mt-7 flex flex-col gap-3">
               <Link
                 href="/"
-                className="btn-electric inline-flex min-h-[46px] items-center justify-center rounded-xl px-5 text-sm font-semibold"
+                className="btn-electric inline-flex min-h-[50px] items-center justify-center rounded-xl px-5 text-base font-semibold"
               >
                 Return to Home
               </Link>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="btn-ghost-glow inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 text-xs font-semibold text-[#e0e4ff]"
+                className="btn-ghost-glow inline-flex min-h-[46px] items-center justify-center rounded-xl px-5 text-sm font-semibold text-[#e6e9ff]"
               >
                 Switch Account
               </button>
@@ -720,18 +720,18 @@ export default function AdminDashboardPage() {
             {/* Title bar + Cache/Updated Status */}
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/35 bg-[#fde68a]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fde68a]">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/35 bg-[#fde68a]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#fde68a]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Verified Owner Console
                 </div>
-                <h1 className="mt-2 font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl">
+                <h1 className="mt-2.5 font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl">
                   Admin <span className="electric-shimmer-text">Dashboard</span>
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9ea3c9]">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/25 bg-[#090d2b]/75 px-2.5 py-1 text-[#bae6fd]">
-                  <Database className="h-3 w-3 text-[#38bdf8]" />
+              <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#b4bae0]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/25 bg-[#090d2b]/75 px-3 py-1 text-[#ccebff]">
+                  <Database className="h-3.5 w-3.5 text-[#38bdf8]" />
                   {lastFromCache ? "5m cache" : "Live sync"}
                 </span>
                 {lastUpdatedMs && (
@@ -741,7 +741,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {warnings.length > 0 && (
-              <div className="rounded-2xl border border-amber-300/35 bg-amber-500/12 p-4 text-xs text-amber-100">
+              <div className="rounded-2xl border border-amber-300/35 bg-amber-500/12 p-4 text-sm text-amber-100">
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                   <ul className="space-y-1">
@@ -754,7 +754,7 @@ export default function AdminDashboardPage() {
             )}
 
             {error && (
-              <p role="alert" className="rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
+              <p role="alert" className="rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-sm text-rose-100">
                 {error}
               </p>
             )}
@@ -762,52 +762,52 @@ export default function AdminDashboardPage() {
             {/* 3 Hero KPI Cards (powered by getCountFromServer() — always low read cost!) */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Key metrics">
               <div className="glass-panel rounded-2xl border-[#38bdf8]/35 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9ec5f5]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#b6d5fa] sm:text-[13px]">
                     Total Registered Users
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[#7dd3fc]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[#7dd3fc]">
                     <Users className="h-4.5 w-4.5" />
                   </div>
                 </div>
                 <p className="mt-3 font-display text-4xl font-bold tabular-nums text-[#f8f6ff]">
                   {summary ? summary.totalUsers.toLocaleString() : "—"}
                 </p>
-                <p className="mt-1.5 text-[11px] text-[#7dd3fc]">
+                <p className="mt-1.5 text-[13px] text-[#8fd8fc]">
                   {summary ? `+${summary.usersToday} today (IST)` : "Loading…"}
                 </p>
               </div>
 
               <div className="glass-panel rounded-2xl border-[#a855f7]/35 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d8b4fe]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#e0c4fe] sm:text-[13px]">
                     Total Skies Created
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#a855f7]/35 bg-[#a855f7]/15 text-[#c084fc]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#a855f7]/35 bg-[#a855f7]/15 text-[#c084fc]">
                     <CloudMoon className="h-4.5 w-4.5" />
                   </div>
                 </div>
                 <p className="mt-3 font-display text-4xl font-bold tabular-nums text-[#f8f6ff]">
                   {summary ? summary.totalSkies.toLocaleString() : "—"}
                 </p>
-                <p className="mt-1.5 text-[11px] text-[#c084fc]">
+                <p className="mt-1.5 text-[13px] text-[#d4a5ff]">
                   {summary ? `+${summary.skiesToday} today (IST)` : "Loading…"}
                 </p>
               </div>
 
               <div className="glass-panel rounded-2xl border-[#f5d076]/35 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#fde68a]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#fde68a] sm:text-[13px]">
                     Total Wishes Sent
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#f5d076]/35 bg-[#f5d076]/15 text-[#fde68a]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#f5d076]/35 bg-[#f5d076]/15 text-[#fde68a]">
                     <Flame className="h-4.5 w-4.5" />
                   </div>
                 </div>
                 <p className="mt-3 font-display text-4xl font-bold tabular-nums text-[#f8f6ff]">
                   {summary ? summary.totalWishes.toLocaleString() : "—"}
                 </p>
-                <p className="mt-1.5 text-[11px] text-[#fde68a]">
+                <p className="mt-1.5 text-[13px] text-[#fde68a]">
                   {summary
                     ? `+${summary.wishesToday} today (IST)${summary.reportedCount > 0 ? ` · ${summary.reportedCount} reported` : ""}`
                     : "Loading…"}
@@ -817,7 +817,7 @@ export default function AdminDashboardPage() {
 
             {/* Lazy-Loaded Navigation Tabs */}
             <nav
-              className="flex gap-1.5 overflow-x-auto pb-1"
+              className="flex gap-2 overflow-x-auto pb-1"
               aria-label="Admin dashboard sections"
             >
               {tabs.map((tab) => {
@@ -828,16 +828,16 @@ export default function AdminDashboardPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => handleSelectTab(tab.id)}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition active:scale-95 ${
+                    className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition active:scale-95 ${
                       active
                         ? "border-[#38bdf8]/75 bg-gradient-to-r from-[#7c3aed]/35 to-[#0ea5e9]/30 text-[#f0f9ff] shadow-[0_0_18px_rgba(56,189,248,0.22)]"
-                        : "border-[#a855f7]/22 bg-[#0a0724]/70 text-[#b4b9db] hover:border-[#38bdf8]/45 hover:text-white"
+                        : "border-[#a855f7]/22 bg-[#0a0724]/70 text-[#c4c9e8] hover:border-[#38bdf8]/45 hover:text-white"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-4 w-4" />
                     {tab.label}
                     {tab.badge !== undefined && tab.badge > 0 && (
-                      <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#141108]">
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold leading-none text-[#141108]">
                         {tab.badge}
                       </span>
                     )}
@@ -892,16 +892,16 @@ export default function AdminDashboardPage() {
                       key={card.tab}
                       type="button"
                       onClick={() => handleSelectTab(card.tab)}
-                      className="glass-panel glass-card-interactive flex flex-col items-start rounded-2xl p-5 text-left"
+                      className="glass-panel glass-card-interactive flex flex-col items-start rounded-2xl p-6 text-left"
                     >
                       <div className="flex w-full items-center justify-between">
                         <Icon className={`h-5 w-5 ${card.accent}`} />
-                        <ArrowRight className="h-4 w-4 text-[#8f95bf]" />
+                        <ArrowRight className="h-4 w-4 text-[#a8b0d6]" />
                       </div>
-                      <h2 className="mt-3 font-display text-lg font-semibold text-[#f4f2ff]">
+                      <h2 className="mt-3.5 font-display text-[20px] font-semibold leading-snug text-[#f6f4ff]">
                         {card.title}
                       </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-[#a6abcf]">
+                      <p className="mt-1.5 text-[15px] leading-relaxed text-[#c2c7e6]">
                         {card.desc}
                       </p>
                     </button>
@@ -923,7 +923,7 @@ export default function AdminDashboardPage() {
                   {analytics ? (
                     <DailyRegistrationsChart data={analytics.dailyMetrics} />
                   ) : (
-                    <div className="flex h-48 items-center justify-center text-xs text-[#9ea3c9]">
+                    <div className="flex h-48 items-center justify-center text-sm text-[#b4bae0]">
                       Running date-filtered aggregation queries…
                     </div>
                   )}
@@ -939,7 +939,7 @@ export default function AdminDashboardPage() {
                   {analytics ? (
                     <ActivityOverviewChart data={analytics.dailyMetrics} />
                   ) : (
-                    <div className="flex h-48 items-center justify-center text-xs text-[#9ea3c9]">
+                    <div className="flex h-48 items-center justify-center text-sm text-[#b4bae0]">
                       Running date-filtered aggregation queries…
                     </div>
                   )}
@@ -957,33 +957,33 @@ export default function AdminDashboardPage() {
                       <h2 className="font-display text-xl font-semibold text-[#f4f2ff]">
                         Wish Moderation Queue
                       </h2>
-                      <p className="text-[11px] text-[#9ea3c9]">
+                      <p className="mt-0.5 text-[13px] text-[#b4bae0]">
                         Showing {modItems.length} loaded record{modItems.length === 1 ? "" : "s"} ({ADMIN_PAGE_SIZE} per page) · messages load only on demand
                       </p>
                     </div>
                   </div>
 
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <div className="relative flex-1 sm:w-56 sm:flex-none">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8f95bf]" />
+                    <div className="relative flex-1 sm:w-60 sm:flex-none">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#a4aad0]" />
                       <input
                         type="search"
                         value={wishSearch}
                         onChange={(e) => setWishSearch(e.target.value)}
                         placeholder="Filter loaded page…"
-                        className="min-h-[36px] w-full rounded-full border border-[#a855f7]/25 bg-[#060417]/85 pl-8 pr-3 text-xs text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/70"
+                        className="min-h-[40px] w-full rounded-full border border-[#a855f7]/25 bg-[#060417]/85 pl-9 pr-3 text-sm text-[#f4f2ff] placeholder-[#7f85ab] outline-none transition focus:border-[#38bdf8]/70"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleToggleReported}
-                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1 text-[13px] font-semibold transition active:scale-95 ${
                         reportedOnly
                           ? "border-amber-300/70 bg-amber-500/22 text-amber-100"
-                          : "border-white/12 bg-white/5 text-[#b8bce0] hover:border-amber-300/45"
+                          : "border-white/15 bg-white/5 text-[#c8cde8] hover:border-amber-300/45"
                       }`}
                     >
-                      <Flag className="h-3 w-3" />
+                      <Flag className="h-3.5 w-3.5" />
                       Reported ({summary?.reportedCount ?? 0})
                     </button>
                     {unrevealedCount > 0 && (
@@ -991,9 +991,9 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={() => void handleRevealLoadedPage()}
                         disabled={revealingPage}
-                        className="btn-ghost-glow inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#e0f2fe] disabled:opacity-50"
+                        className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-semibold text-[#e0f2fe] disabled:opacity-50"
                       >
-                        <Eye className="h-3 w-3 text-[#7dd3fc]" />
+                        <Eye className="h-3.5 w-3.5 text-[#7dd3fc]" />
                         {revealingPage ? "Loading…" : `Reveal Page (${unrevealedCount})`}
                       </button>
                     )}
@@ -1002,7 +1002,7 @@ export default function AdminDashboardPage() {
 
                 {/* Clear limitation notice whenever text search is used */}
                 {wishSearch.trim() !== "" && (
-                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3.5 py-2 text-[11px] text-[#bae6fd]">
+                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-4 py-2.5 text-[13px] text-[#ccebff]">
                     <Info className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" />
                     <span>
                       Text search filters only the <strong>{modItems.length}</strong> currently
@@ -1014,11 +1014,11 @@ export default function AdminDashboardPage() {
                 )}
 
                 {loadingMod && modItems.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="py-8 text-center text-sm text-[#b4bae0]">
                     Loading moderation page…
                   </p>
                 ) : filteredModItems.length === 0 ? (
-                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-sm text-[#b4bae0]">
                     {modItems.length === 0
                       ? reportedOnly
                         ? "No reported wishes found."
@@ -1043,63 +1043,63 @@ export default function AdminDashboardPage() {
                           }`}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2.5">
-                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                               <span
                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: dotColor, boxShadow: `0 0 8px ${dotColor}` }}
                               />
                               <span className="font-bold text-[#f4f2ff]">{w.senderNickname}</span>
-                              <ArrowRight className="h-3 w-3 shrink-0 text-[#7dd3fc]" />
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#7dd3fc]" />
                               <span className="font-semibold text-[#bae6fd]">{w.recipientName}</span>
                               {w.recipientEmail && (
-                                <span className="hidden text-[11px] text-[#8f95bf] sm:inline">
+                                <span className="hidden text-[13px] text-[#adb4d6] sm:inline">
                                   ({w.recipientEmail})
                                 </span>
                               )}
-                              <span className="rounded-full border border-[#a855f7]/30 bg-[#a855f7]/14 px-2 py-0.5 text-[10px] font-medium text-[#d8b4fe]">
+                              <span className="rounded-full border border-[#a855f7]/30 bg-[#a855f7]/14 px-2.5 py-0.5 text-xs font-medium text-[#e0c4fe]">
                                 {w.skyName}
                                 {w.shareCode ? ` · ${w.shareCode}` : ""}
                               </span>
                               {w.reported && (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/55 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-100">
-                                  <Flag className="h-2.5 w-2.5" />
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/55 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-100">
+                                  <Flag className="h-3 w-3" />
                                   Reported
                                 </span>
                               )}
                             </div>
 
-                            <div className="flex shrink-0 items-center gap-2">
-                              <span className="text-[10px] whitespace-nowrap text-[#8e94be] sm:text-[11px]">
+                            <div className="flex shrink-0 items-center gap-2.5">
+                              <span className="text-xs whitespace-nowrap text-[#adb4d6]">
                                 {formatDateTimeIst(w.createdAtMs)}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteWish(w)}
                                 disabled={isDeleting}
-                                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/14 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/26 active:scale-95 disabled:opacity-50"
+                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/14 px-3 py-1 text-[13px] font-semibold text-rose-100 transition hover:bg-rose-500/26 active:scale-95 disabled:opacity-50"
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-3.5 w-3.5" />
                                 {isDeleting ? "Removing…" : "Delete"}
                               </button>
                             </div>
                           </div>
 
                           {w.message !== undefined ? (
-                            <p className="mt-2.5 whitespace-pre-wrap break-words rounded-xl border border-white/8 bg-[#0b0920]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[#f1f3ff]">
+                            <p className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-[#0b0920]/80 px-4 py-3 text-[15px] leading-relaxed text-[#f4f5ff]">
                               {w.message}
                             </p>
                           ) : (
-                            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#a855f7]/25 bg-[#0b0920]/55 px-3.5 py-2">
-                              <span className="text-[11px] text-[#9ea3c9]">
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#a855f7]/28 bg-[#0b0920]/55 px-4 py-2.5">
+                              <span className="text-[13px] text-[#b4bae0]">
                                 Message not loaded (saves Firestore reads until inspected)
                               </span>
                               <button
                                 type="button"
                                 onClick={() => void handleRevealSingleWish(w)}
                                 disabled={isRevealing}
-                                className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-2.5 py-1 text-[11px] font-semibold text-[#e0f2fe] hover:bg-[#38bdf8]/25 disabled:opacity-50"
+                                className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 py-1 text-[13px] font-semibold text-[#e0f2fe] hover:bg-[#38bdf8]/25 disabled:opacity-50"
                               >
-                                <Eye className="h-3 w-3" />
+                                <Eye className="h-3.5 w-3.5" />
                                 {isRevealing ? "Loading…" : "View Message"}
                               </button>
                             </div>
@@ -1116,7 +1116,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => void loadModeration({ reported: reportedOnly, loadMore: true })}
                       disabled={loadingMod}
-                      className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-[#e0f2fe] disabled:opacity-50"
+                      className="btn-ghost-glow inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold text-[#e0f2fe] disabled:opacity-50"
                     >
                       <ChevronDown className="h-4 w-4" />
                       {loadingMod ? "Loading…" : `Load Next ${ADMIN_PAGE_SIZE}`}
@@ -1136,52 +1136,52 @@ export default function AdminDashboardPage() {
                       Registered Users
                     </h2>
                   </div>
-                  <span className="rounded-full border border-[#a855f7]/30 bg-[#120d36]/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#c4b5fd]">
+                  <span className="rounded-full border border-[#a855f7]/30 bg-[#120d36]/80 px-3 py-0.5 text-xs font-semibold tabular-nums text-[#d8b4fe]">
                     {users.length} loaded
                   </span>
                 </div>
 
                 {loadingUsers && users.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#9ea3c9]">Loading users…</p>
+                  <p className="py-8 text-center text-sm text-[#b4bae0]">Loading users…</p>
                 ) : users.length === 0 ? (
-                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-sm text-[#b4bae0]">
                     No registered user records yet. Users are recorded automatically the next
-                    time they sign in via Google.
+                    time they sign in.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[440px] text-left text-xs">
+                    <table className="w-full min-w-[460px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#a855f7]/20 text-[10px] uppercase tracking-[0.16em] text-[#8e94be]">
-                          <th className="pb-2.5 font-semibold">User</th>
-                          <th className="pb-2.5 font-semibold">Skies</th>
-                          <th className="pb-2.5 text-right font-semibold">Registered</th>
+                        <tr className="border-b border-[#a855f7]/20 text-xs uppercase tracking-[0.14em] text-[#aeb4d8]">
+                          <th className="pb-3 font-semibold">User</th>
+                          <th className="pb-3 font-semibold">Skies</th>
+                          <th className="pb-3 text-right font-semibold">Registered</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/6">
                         {users.map((u) => (
                           <tr key={u.uid} className="transition hover:bg-white/[0.03]">
-                            <td className="py-3 pr-3">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#38bdf8]/35 bg-gradient-to-br from-[#7c3aed]/35 to-[#0ea5e9]/30 text-[11px] font-bold text-[#e0f2fe]">
+                            <td className="py-3.5 pr-3">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#38bdf8]/35 bg-gradient-to-br from-[#7c3aed]/35 to-[#0ea5e9]/30 text-xs font-bold text-[#e0f2fe]">
                                   {getInitials(u.displayName, u.email)}
                                 </div>
                                 <div className="min-w-0">
                                   <p className="truncate font-semibold text-[#f4f2ff]">
                                     {u.displayName || "Unnamed User"}
                                   </p>
-                                  <p className="truncate text-[11px] text-[#8f95bf]">
+                                  <p className="truncate text-[13px] text-[#adb4d6]">
                                     {u.email || u.uid}
                                   </p>
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 pr-3">
-                              <span className="inline-flex rounded-full border border-[#a855f7]/25 bg-[#a855f7]/12 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#d8b4fe]">
+                            <td className="py-3.5 pr-3">
+                              <span className="inline-flex rounded-full border border-[#a855f7]/25 bg-[#a855f7]/12 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#e0c4fe]">
                                 {u.skyCount ?? "—"}
                               </span>
                             </td>
-                            <td className="py-3 text-right whitespace-nowrap text-[11px] text-[#aeb3d6]">
+                            <td className="py-3.5 text-right whitespace-nowrap text-[13px] text-[#c2c7e6]">
                               {formatDateTimeIst(u.createdAtMs)}
                             </td>
                           </tr>
@@ -1197,7 +1197,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => void loadUsers({ loadMore: true })}
                       disabled={loadingUsers}
-                      className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-[#e0f2fe] disabled:opacity-50"
+                      className="btn-ghost-glow inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold text-[#e0f2fe] disabled:opacity-50"
                     >
                       <ChevronDown className="h-4 w-4" />
                       {loadingUsers ? "Loading…" : `Load Next ${ADMIN_PAGE_SIZE}`}
@@ -1217,15 +1217,15 @@ export default function AdminDashboardPage() {
                       Skies &amp; Creators
                     </h2>
                   </div>
-                  <span className="rounded-full border border-[#a855f7]/30 bg-[#120d36]/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#c4b5fd]">
+                  <span className="rounded-full border border-[#a855f7]/30 bg-[#120d36]/80 px-3 py-0.5 text-xs font-semibold tabular-nums text-[#d8b4fe]">
                     {skies.length} loaded
                   </span>
                 </div>
 
                 {loadingSkies && skies.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#9ea3c9]">Loading skies…</p>
+                  <p className="py-8 text-center text-sm text-[#b4bae0]">Loading skies…</p>
                 ) : skies.length === 0 ? (
-                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-sm text-[#b4bae0]">
                     No skies created yet.
                   </p>
                 ) : (
@@ -1233,16 +1233,16 @@ export default function AdminDashboardPage() {
                     {skies.map((sky) => (
                       <div
                         key={sky.id}
-                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#a855f7]/18 bg-[#060417]/70 px-4 py-3"
+                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#a855f7]/18 bg-[#060417]/70 px-4 py-3.5"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#f4f2ff]">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate text-[15px] font-semibold text-[#f4f2ff]">
                             {sky.name}
                           </p>
-                          <p className="truncate text-xs text-[#bae6fd]">
+                          <p className="truncate text-[13px] text-[#c4e8ff]">
                             Created by {sky.ownerName}
                           </p>
-                          <p className="truncate text-[10px] text-[#8f95bf]">
+                          <p className="truncate text-xs text-[#adb4d6]">
                             {[
                               sky.ownerEmail,
                               sky.shareCode ? `Code ${sky.shareCode}` : "Direct link",
@@ -1252,7 +1252,7 @@ export default function AdminDashboardPage() {
                               .join(" · ")}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded-full border border-[#f5d076]/35 bg-[#f5d076]/14 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#fde68a]">
+                        <span className="shrink-0 rounded-full border border-[#f5d076]/35 bg-[#f5d076]/14 px-3 py-0.5 text-xs font-bold tabular-nums text-[#fde68a]">
                           {sky.wishCount ?? "—"} {sky.wishCount === 1 ? "wish" : "wishes"}
                         </span>
                       </div>
@@ -1266,7 +1266,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => void loadSkies({ loadMore: true })}
                       disabled={loadingSkies}
-                      className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-[#e0f2fe] disabled:opacity-50"
+                      className="btn-ghost-glow inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold text-[#e0f2fe] disabled:opacity-50"
                     >
                       <ChevronDown className="h-4 w-4" />
                       {loadingSkies ? "Loading…" : `Load Next ${ADMIN_PAGE_SIZE}`}
@@ -1300,10 +1300,10 @@ export default function AdminDashboardPage() {
                         key={tab.id}
                         type="button"
                         onClick={() => handleSelectActivityFilter(tab.id)}
-                        className={`min-h-[32px] rounded-full border px-3 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                        className={`min-h-[36px] rounded-full border px-3.5 py-1 text-[13px] font-semibold transition active:scale-95 ${
                           activityFilter === tab.id
                             ? "border-[#38bdf8]/70 bg-[#38bdf8]/20 text-[#e0f2fe]"
-                            : "border-white/12 bg-white/5 text-[#aeb3d6] hover:border-[#a855f7]/45"
+                            : "border-white/15 bg-white/5 text-[#c2c7e6] hover:border-[#a855f7]/45"
                         }`}
                       >
                         {tab.label}
@@ -1313,11 +1313,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {loadingActivity && activityItems.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="py-8 text-center text-sm text-[#b4bae0]">
                     Loading website activity…
                   </p>
                 ) : activityItems.length === 0 ? (
-                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-xs text-[#9ea3c9]">
+                  <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-sm text-[#b4bae0]">
                     No activity matching this filter yet.
                   </p>
                 ) : (
@@ -1336,16 +1336,16 @@ export default function AdminDashboardPage() {
                       return (
                         <li
                           key={event.id}
-                          className="flex items-start justify-between gap-3 py-3"
+                          className="flex items-start justify-between gap-3 py-3.5"
                         >
                           <div className="flex min-w-0 items-start gap-3">
                             <div
-                              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${iconStyle}`}
+                              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${iconStyle}`}
                             >
                               {event.type === "registration" ? (
-                                <UserPlus className="h-3.5 w-3.5" />
+                                <UserPlus className="h-4 w-4" />
                               ) : event.type === "sky" ? (
-                                <CloudMoon className="h-3.5 w-3.5" />
+                                <CloudMoon className="h-4 w-4" />
                               ) : (
                                 <span
                                   className="h-2.5 w-2.5 rounded-full"
@@ -1359,15 +1359,15 @@ export default function AdminDashboardPage() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-[#f4f2ff] sm:text-[13px]">
+                              <p className="truncate text-sm font-semibold text-[#f4f2ff]">
                                 {event.title}
                               </p>
-                              <p className="truncate text-[11px] text-[#8f95bf]">
+                              <p className="truncate text-[13px] text-[#adb4d6]">
                                 {event.subtitle}
                               </p>
                             </div>
                           </div>
-                          <span className="shrink-0 whitespace-nowrap pt-0.5 text-[10px] text-[#8c92bc] sm:text-[11px]">
+                          <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-[#adb4d6]">
                             {formatRelativeTime(event.timestampMs)}
                           </span>
                         </li>
@@ -1382,7 +1382,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => void loadActivity({ filter: activityFilter, loadMore: true })}
                       disabled={loadingActivity}
-                      className="btn-ghost-glow inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-[#e0f2fe] disabled:opacity-50"
+                      className="btn-ghost-glow inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold text-[#e0f2fe] disabled:opacity-50"
                     >
                       <ChevronDown className="h-4 w-4" />
                       {loadingActivity ? "Loading…" : "Load Older Activity"}

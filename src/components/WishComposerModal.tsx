@@ -139,10 +139,10 @@ export function WishComposerModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#a855f7]/20 px-5 py-3.5 sm:px-6">
           <div>
-            <h2 id="composer-title" className="font-display text-lg font-semibold text-[#f4f2ff]">
+            <h2 id="composer-title" className="font-display text-xl font-semibold text-[#f4f2ff]">
               Send a Firework Wish
             </h2>
-            <p className="text-[11px] text-[#9ea3c9]">For {sky.name} · No account needed</p>
+            <p className="text-[13px] text-[#b4bae0]">For {sky.name} · No account needed</p>
           </div>
           <button
             type="button"
@@ -170,13 +170,13 @@ export function WishComposerModal({
                 />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc]">
+                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8fd8fc]">
                   Preview
                 </p>
-                <p className="truncate font-display text-base font-semibold text-[#f8f6ff]">
+                <p className="truncate font-display text-lg font-semibold text-[#f8f6ff]">
                   {palette.label}
                 </p>
-                <p className="text-xs text-[#b4b9db]">
+                <p className="text-[13px] text-[#c2c7e6]">
                   {FIREWORK_SHAPES.find((s) => s.id === shape)?.label} burst
                 </p>
               </div>
@@ -186,7 +186,7 @@ export function WishComposerModal({
               onClick={() =>
                 previewRef.current?.launchBurst({ x: 0.68, y: 0.5, color, shape, scale: 0.72 })
               }
-              className="btn-ghost-glow absolute right-2.5 top-2.5 z-20 inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-[#e0f2fe]"
+              className="btn-ghost-glow absolute right-2.5 top-2.5 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-[#e0f2fe]"
             >
               <Sparkles className="h-3 w-3 text-[#38bdf8]" />
               Replay
@@ -195,7 +195,7 @@ export function WishComposerModal({
 
           {/* Color picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]">
+            <label className="mb-2 block text-[15px] font-medium text-[#d4d9f2]">
               Firework Color
             </label>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -229,7 +229,7 @@ export function WishComposerModal({
 
           {/* Shape picker */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]">
+            <label className="mb-2 block text-[15px] font-medium text-[#d4d9f2]">
               Burst Shape
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -253,7 +253,7 @@ export function WishComposerModal({
                       accent={selected ? palette.secondary : "#e2e8f0"}
                       className="h-6 w-6"
                     />
-                    <span className="text-[11px] font-semibold leading-tight">{s.label}</span>
+                    <span className="text-xs font-semibold leading-tight">{s.label}</span>
                   </button>
                 );
               })}
@@ -262,14 +262,14 @@ export function WishComposerModal({
 
           {/* Nickname */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between">
               <label
                 htmlFor="wish-nickname"
-                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
+                className="text-[15px] font-medium text-[#d4d9f2]"
               >
                 Your Nickname
               </label>
-              <span className="text-[11px] tabular-nums text-[#8a90b8]">
+              <span className="text-[13px] tabular-nums text-[#a6accf]">
                 {nickname.length}/{MAX_NICKNAME_LENGTH}
               </span>
             </div>
@@ -282,22 +282,22 @@ export function WishComposerModal({
               placeholder="e.g. Aarav, Mom, Rooftop Crew"
               required
               autoComplete="nickname"
-              className="w-full rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
+              className="min-h-[48px] w-full rounded-xl border border-[#a855f7]/28 bg-[#060417]/85 px-4 py-2.5 text-base text-[#f4f2ff] placeholder-[#7f85ab] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
             />
           </div>
 
           {/* Wish message */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between">
               <label
                 htmlFor="wish-message"
-                className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
+                className="text-[15px] font-medium text-[#d4d9f2]"
               >
                 Private New Year Wish
               </label>
               <span
-                className={`text-[11px] tabular-nums ${
-                  remainingChars < 40 ? "text-amber-300" : "text-[#8a90b8]"
+                className={`text-[13px] tabular-nums ${
+                  remainingChars < 40 ? "text-amber-300" : "text-[#a6accf]"
                 }`}
               >
                 {remainingChars} left
@@ -311,7 +311,7 @@ export function WishComposerModal({
               rows={4}
               placeholder="Write a warm wish for 2027… Only the sky owner can burst and read this at midnight."
               required
-              className="w-full resize-none rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm leading-relaxed text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
+              className="w-full resize-none rounded-xl border border-[#a855f7]/28 bg-[#060417]/85 px-4 py-3 text-base leading-relaxed text-[#f4f2ff] placeholder-[#7f85ab] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
             />
           </div>
 
@@ -329,8 +329,8 @@ export function WishComposerModal({
           </div>
 
           {/* Midnight seal reassurance */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#a855f7]/25 bg-[#120d36]/65 px-3.5 py-2.5 text-[11px] leading-relaxed text-[#c9cceb]">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c084fc]" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#a855f7]/25 bg-[#120d36]/70 px-4 py-3 text-[13px] leading-relaxed text-[#d2d6f0]">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#c084fc]" />
             <span>
               Your message is stored separately and sealed until{" "}
               <strong className="font-semibold text-[#7dd3fc]">
@@ -343,7 +343,7 @@ export function WishComposerModal({
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200"
+              className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-sm font-medium text-rose-100"
             >
               {error}
             </p>
@@ -352,7 +352,7 @@ export function WishComposerModal({
           <button
             type="submit"
             disabled={submitting || cooldownSec > 0}
-            className="btn-electric flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             {submitting

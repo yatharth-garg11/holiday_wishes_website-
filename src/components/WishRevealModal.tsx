@@ -123,7 +123,7 @@ export function WishRevealModal({
                 />
               </div>
             </div>
-            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc] sm:text-[11px]">
+            <p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-[#8fd8fc] sm:text-[13px]">
               {palette.label} · {shapeLabel}
             </p>
           </div>
@@ -159,10 +159,10 @@ export function WishRevealModal({
 
         {/* Sender title */}
         <div className="mt-4 text-center">
-          <h3 id="reveal-title" className="font-display text-2xl font-semibold text-[#f8f6ff]">
+          <h3 id="reveal-title" className="font-display text-[26px] font-semibold text-[#f8f6ff]">
             From {rocket.nickname}
           </h3>
-          <p className="mt-0.5 text-[11px] text-[#969bc2]">
+          <p className="mt-1 text-[13px] text-[#aeb4d8]">
             Sent {formatRelativeTime(rocket.createdAtMs)}
           </p>
         </div>
@@ -170,14 +170,14 @@ export function WishRevealModal({
         {/* Wish content */}
         <div className="mt-4 rounded-2xl border border-[#f5d076]/28 bg-[#060417]/84 p-4 shadow-[inset_0_0_24px_rgba(245,208,118,0.06)] sm:p-5">
           {loading ? (
-            <div className="flex flex-col items-center gap-2 py-5 text-xs text-[#b8bce0]">
+            <div className="flex flex-col items-center gap-2 py-5 text-sm text-[#c4c9e8]">
               <Sparkles className="h-5 w-5 animate-pulse text-[#38bdf8]" />
               <span>Unsealing midnight wish…</span>
             </div>
           ) : error ? (
-            <p className="py-4 text-center text-sm text-rose-200">{error}</p>
+            <p className="py-4 text-center text-[15px] text-rose-100">{error}</p>
           ) : (
-            <p className="whitespace-pre-wrap break-words font-display text-[17px] leading-relaxed text-[#f4f2ff] sm:text-lg">
+            <p className="whitespace-pre-wrap break-words font-display text-lg leading-relaxed text-[#f6f4ff] sm:text-[19px]">
               &ldquo;{wish?.message}&rdquo;
             </p>
           )}
@@ -188,7 +188,7 @@ export function WishRevealModal({
           <button
             type="button"
             onClick={handleReplay}
-            className="btn-electric flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold tracking-wide"
+            className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-bold tracking-wide"
           >
             <Sparkles className="h-4 w-4" />
             Burst Firework Again
@@ -199,17 +199,17 @@ export function WishRevealModal({
               <button
                 type="button"
                 onClick={() => onReport(rocket)}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-300/25 bg-amber-500/12 px-3 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/22 active:scale-95"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300/25 bg-amber-500/12 px-3 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-500/22 active:scale-95"
               >
-                <Flag className="h-3.5 w-3.5" />
+                <Flag className="h-4 w-4" />
                 {rocket.reported ? "Reported" : "Report"}
               </button>
               <button
                 type="button"
                 onClick={() => onDelete(rocket)}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/22 active:scale-95"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-sm font-medium text-rose-100 transition hover:bg-rose-500/22 active:scale-95"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 Delete
               </button>
             </div>

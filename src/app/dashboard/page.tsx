@@ -183,15 +183,15 @@ export default function DashboardPage() {
         {isAuthScreen ? (
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#a6abcf] transition hover:text-[#f4f2ff]"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-[#c5cae6] transition hover:text-[#f4f2ff]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-4 w-4" />
             Home
           </Link>
         ) : (
           <Link href="/" className="group inline-flex items-center gap-2.5">
             <BrandLogo className="h-8 w-8 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
-            <span className="font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
+            <span className="font-display text-lg font-semibold text-[#f4f2ff] sm:text-xl">
               Midnight Wishes
             </span>
           </Link>
@@ -201,9 +201,9 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#d4d8f3]"
+            className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-[#e4e7f8]"
           >
-            <LogOut className="h-3.5 w-3.5 text-[#7dd3fc]" />
+            <LogOut className="h-4 w-4 text-[#7dd3fc]" />
             Sign out
           </button>
         )}
@@ -219,7 +219,7 @@ export default function DashboardPage() {
             <h1 className="font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl lg:text-5xl">
               Your <span className="electric-shimmer-text">New Year Sky</span>
             </h1>
-            <p className="mx-auto mt-2.5 max-w-md text-sm text-[#a6abcf] sm:text-base">
+            <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-[#bec3e3] sm:text-base">
               Create a private sky and share your 4-digit code with friends.
             </p>
           </div>
@@ -235,11 +235,11 @@ export default function DashboardPage() {
               <h2 className="font-display text-2xl font-semibold text-[#f4f2ff]">
                 Demo Mode Ready
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#a8add1] sm:text-sm">
+              <p className="mx-auto mt-2.5 max-w-md text-[15px] leading-relaxed text-[#bec3e3]">
                 Firebase environment keys are not connected yet, so Google Sign-In and
                 cloud Firestore are paused. Explore the full interactive Demo Sky right
                 now — or add your keys to{" "}
-                <code className="rounded border border-[#a855f7]/25 bg-[#191242] px-1.5 py-0.5 font-mono text-[11px] text-[#7dd3fc]">
+                <code className="rounded border border-[#a855f7]/25 bg-[#191242] px-1.5 py-0.5 font-mono text-[13px] text-[#7dd3fc]">
                   .env.local
                 </code>{" "}
                 to go live!
@@ -249,21 +249,21 @@ export default function DashboardPage() {
             <div className="mx-auto flex w-full max-w-xs flex-col gap-3 pt-1">
               <Link
                 href="/s/demo-aurora-2027"
-                className="btn-electric inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
+                className="btn-electric inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-[15px] font-bold"
               >
                 Open Live Demo Sky
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/privacy"
-                className="text-xs text-[#8f95bf] underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
+                className="text-sm text-[#b2b8dc] underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
               >
                 Read Privacy Policy
               </Link>
             </div>
           </div>
         ) : !authReady ? (
-          <div className="glass-panel mx-auto mt-8 w-full max-w-md rounded-3xl p-8 text-center text-sm text-[#a6abcf]">
+          <div className="glass-panel mx-auto mt-8 w-full max-w-md rounded-3xl p-8 text-center text-[15px] text-[#c2c7e6]">
             <Sparkles className="mx-auto mb-2 h-5 w-5 animate-pulse text-[#38bdf8]" />
             Checking sign-in status…
           </div>
@@ -291,10 +291,10 @@ export default function DashboardPage() {
                   <Plus className="h-4.5 w-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-semibold text-[#f4f2ff]">
+                  <h2 className="font-display text-xl font-semibold text-[#f4f2ff]">
                     Create a New Sky
                   </h2>
-                  <p className="truncate text-[11px] text-[#9ea3c9]">
+                  <p className="truncate text-[13px] text-[#b4bae0]">
                     Signed in as {user.displayName ?? user.email}
                   </p>
                 </div>
@@ -302,14 +302,14 @@ export default function DashboardPage() {
 
               <div className="space-y-4">
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between">
                     <label
                       htmlFor="sky-name"
-                      className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b8bce0]"
+                      className="text-[15px] font-medium text-[#d4d9f2]"
                     >
                       Sky Name
                     </label>
-                    <span className="text-[11px] tabular-nums text-[#8a90b8]">
+                    <span className="text-[13px] tabular-nums text-[#a6accf]">
                       {skyName.length}/{MAX_SKY_NAME_LENGTH}
                     </span>
                   </div>
@@ -321,9 +321,9 @@ export default function DashboardPage() {
                     maxLength={MAX_SKY_NAME_LENGTH}
                     placeholder="e.g. Maya's Rooftop Sky"
                     required
-                    className="w-full rounded-xl border border-[#a855f7]/25 bg-[#060417]/85 px-3.5 py-2.5 text-sm text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
+                    className="min-h-[48px] w-full rounded-xl border border-[#a855f7]/28 bg-[#060417]/85 px-4 py-2.5 text-base text-[#f4f2ff] placeholder-[#7f85ab] outline-none transition focus:border-[#38bdf8]/75 focus:ring-2 focus:ring-[#38bdf8]/20"
                   />
-                  <p className="mt-2.5 text-[11px] text-[#aeb3d6]">
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-[#c0c5e6]">
                     Wishes unlock automatically on{" "}
                     <strong className="text-[#7dd3fc]">{unlockPreview}</strong> (IST).
                   </p>
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                 {error && (
                   <p
                     role="alert"
-                    className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-xs text-rose-200"
+                    className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-sm text-rose-100"
                   >
                     {error}
                   </p>
@@ -341,7 +341,7 @@ export default function DashboardPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="btn-electric flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold disabled:opacity-60"
+                  className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold disabled:opacity-60"
                 >
                   <Sparkles className="h-4 w-4" />
                   {creating ? "Creating your sky…" : "Create My Sky Link"}
@@ -352,23 +352,23 @@ export default function DashboardPage() {
             {/* Owner's existing skies */}
             <section className="space-y-3.5 lg:col-span-7">
               <div className="flex items-center justify-between px-1">
-                <h2 className="font-display text-xl font-semibold text-[#f4f2ff]">
+                <h2 className="font-display text-2xl font-semibold text-[#f4f2ff]">
                   Your Skies
                 </h2>
                 {skies.length > 0 && (
-                  <span className="rounded-full border border-[#a855f7]/30 bg-[#161040]/70 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#c4b5fd]">
+                  <span className="rounded-full border border-[#a855f7]/35 bg-[#161040]/75 px-3 py-0.5 text-xs font-semibold tabular-nums text-[#d8b4fe]">
                     {skies.length}
                   </span>
                 )}
               </div>
 
               {loadingSkies ? (
-                <div className="glass-panel rounded-2xl p-8 text-center text-xs text-[#a6abcf]">
+                <div className="glass-panel rounded-2xl p-8 text-center text-sm text-[#c0c5e6]">
                   <Sparkles className="mx-auto mb-2 h-5 w-5 animate-pulse text-[#a855f7]" />
                   Loading your skies…
                 </div>
               ) : skies.length === 0 ? (
-                <div className="glass-panel rounded-2xl p-8 text-center text-xs leading-relaxed text-[#a6abcf] sm:text-sm">
+                <div className="glass-panel rounded-2xl p-8 text-center text-[15px] leading-relaxed text-[#bec3e3]">
                   You haven&apos;t created a sky yet. Use the form to generate your
                   unique shareable link!
                 </div>
@@ -378,32 +378,32 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={sky.id}
-                      className="glass-panel glass-card-interactive space-y-3.5 rounded-2xl p-4 sm:p-5"
+                      className="glass-panel glass-card-interactive space-y-4 rounded-2xl p-5 sm:p-6"
                     >
                       <div className="relative z-10 flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="truncate font-display text-lg font-semibold text-[#f4f2ff]">
+                          <h3 className="truncate font-display text-xl font-semibold text-[#f4f2ff]">
                             {sky.name}
                           </h3>
-                          <p className="mt-0.5 text-[11px] text-[#9ea3c9]">
+                          <p className="mt-1 text-[13px] text-[#b4bae0]">
                             Unlocks {formatUnlockDateLabel(sky.unlockAtMs, sky.timeZone)}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-2">
                           <Link
                             href={`/s/${sky.id}`}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 py-1.5 text-xs font-semibold text-[#e0f2fe] transition hover:border-[#38bdf8]/75 hover:bg-[#38bdf8]/25 hover:shadow-[0_0_16px_rgba(56,189,248,0.28)]"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3.5 py-1.5 text-sm font-semibold text-[#e0f2fe] transition hover:border-[#38bdf8]/75 hover:bg-[#38bdf8]/25 hover:shadow-[0_0_16px_rgba(56,189,248,0.28)]"
                           >
                             Open
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink className="h-3.5 w-3.5" />
                           </Link>
                           <button
                             type="button"
                             onClick={() => void handleDeleteSky(sky)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-400/25 bg-rose-500/12 text-rose-200 transition hover:bg-rose-500/22 active:scale-95"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-400/25 bg-rose-500/12 text-rose-200 transition hover:bg-rose-500/22 active:scale-95"
                             aria-label={`Delete ${sky.name}`}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </div>
