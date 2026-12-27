@@ -9,6 +9,10 @@ interface MidnightExperienceOverlayProps {
   year: number;
   skyName: string;
   onDismiss: () => void;
+  /** Optional countdown duration in seconds (defaults to 10; Test 10s remains unchanged). */
+  countdownTotal?: number;
+  /** Optional separate handler for Skip button (defaults to onDismiss). */
+  onSkip?: () => void;
 }
 
 const RING_RADIUS = 132;
@@ -43,6 +47,8 @@ export function MidnightExperienceOverlay({
   year,
   skyName,
   onDismiss,
+  countdownTotal = 10,
+  onSkip,
 }: MidnightExperienceOverlayProps) {
   if (phase === "idle") return null;
 
@@ -56,9 +62,10 @@ export function MidnightExperienceOverlay({
     );
   }
 
-  // Final 10 seconds full-screen countdown
-  const clampedSec = Math.max(1, Math.min(10, secondsLeft));
-  const progress = clampedSec / 10;
+  // Full-screen countdown (defaults to final 10 seconds)
+  const safeTotal = Math.max(1, countdownTotal);
+  const clampedSec = Math.max(1, Math.min(safeTotal, secondsLeft));
+  const progress = clampedSec / safeTotal;
   const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
   const darknessOpacity = 0.24 + (1 - progress) * 0.42;
 
@@ -80,7 +87,7 @@ export function MidnightExperienceOverlay({
       <div className="safe-pt absolute right-4 top-2 z-20 sm:right-6">
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={onSkip ?? onDismiss}
           className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/20 bg-[#0d0a26]/80 px-3.5 py-1.5 text-xs font-semibold text-[#d6daf2] transition hover:border-[#fde68a]/60 hover:text-white active:scale-95"
         >
           <X className="h-3.5 w-3.5" />

@@ -1,5 +1,7 @@
+import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { NewYearArrivalExperience } from "@/components/NewYearArrivalExperience";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -42,6 +44,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full bg-[#04030c] font-sans text-[#f4f2ff] selection:bg-[#a855f7]/35 selection:text-[#e0f2fe]">
         {children}
+        <Suspense fallback={null}>
+          <NewYearArrivalExperience />
+        </Suspense>
       </body>
     </html>
   );
