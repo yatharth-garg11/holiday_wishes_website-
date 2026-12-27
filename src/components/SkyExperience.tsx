@@ -17,7 +17,15 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { COLOR_MAP, ROCKET_SLOTS, ROCKETS_PER_PAGE } from "@/lib/constants";
+import {
+  COLOR_MAP,
+  ROCKET_SLOTS,
+  ROCKET_SLOTS_MOBILE,
+  ROCKET_SLOTS_TABLET,
+  ROCKETS_PER_PAGE,
+  ROCKETS_PER_PAGE_MOBILE,
+  ROCKETS_PER_PAGE_TABLET,
+} from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import {
@@ -118,6 +126,27 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   const [istHour, setIstHour] = useState<number | null>(null);
   // Optional demo-only preview param (?previewWishes=0..15) to inspect every sky evolution stage
   const [previewWishes, setPreviewWishes] = useState<number | null>(null);
+  // Responsive lantern density: 6 mobile (<640px), 8 tablet (640–1023px), 12 desktop (>=1024px)
+  const [viewportTier, setViewportTier] = useState<"mobile" | "tablet" | "desktop">("desktop");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mqDesktop = window.matchMedia("(min-width: 1024px)");
+    const mqTablet = window.matchMedia("(min-width: 640px)");
+    const update = () => {
+      if (mqDesktop.matches) setViewportTier("desktop");
+      else if (mqTablet.matches) setViewportTier("tablet");
+      else setViewportTier("mobile");
+    };
+    const id = window.setTimeout(update, 0);
+    mqDesktop.addEventListener("change", update);
+    mqTablet.addEventListener("change", update);
+    return () => {
+      window.clearTimeout(id);
+      mqDesktop.removeEventListener("change", update);
+      mqTablet.removeEventListener("change", update);
+    };
+  }, []);
 
   // Midnight Experience states (final 10s countdown -> synchronized firework finale)
   const [midnightPhase, setMidnightPhase] = useState<"idle" | "countdown" | "celebration">("idle");
@@ -397,13 +426,27 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     [isDemo, previewWishes, rockets]
   );
 
-  const totalPages = Math.max(1, Math.ceil(displayRockets.length / ROCKETS_PER_PAGE));
+  const rocketsPerPage =
+    viewportTier === "mobile"
+      ? ROCKETS_PER_PAGE_MOBILE
+      : viewportTier === "tablet"
+        ? ROCKETS_PER_PAGE_TABLET
+        : ROCKETS_PER_PAGE;
+
+  const activeSlots =
+    viewportTier === "mobile"
+      ? ROCKET_SLOTS_MOBILE
+      : viewportTier === "tablet"
+        ? ROCKET_SLOTS_TABLET
+        : ROCKET_SLOTS;
+
+  const totalPages = Math.max(1, Math.ceil(displayRockets.length / rocketsPerPage));
   const safePage = Math.min(page, totalPages - 1);
 
   const visibleRockets = useMemo(() => {
-    const start = safePage * ROCKETS_PER_PAGE;
-    return displayRockets.slice(start, start + ROCKETS_PER_PAGE);
-  }, [displayRockets, safePage]);
+    const start = safePage * rocketsPerPage;
+    return displayRockets.slice(start, start + rocketsPerPage);
+  }, [displayRockets, safePage, rocketsPerPage]);
 
   const litCount = useMemo(() => rockets.filter((r) => r.lit).length, [rockets]);
 
@@ -419,7 +462,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   }, [safePage, totalPages, composerOpen, selectedRocket, deleteTarget, reportTarget]);
 
   const triggerBurstForSlot = useCallback((rocket: Rocket, slotIndex: number) => {
-    const slot = ROCKET_SLOTS[slotIndex % ROCKET_SLOTS.length];
+    const slot = activeSlots[slotIndex % activeSlots.length];
     canvasRef.current?.launchBurst({
       x: Math.min(0.86, Math.max(0.14, slot.x / 100)),
       y: Math.min(0.46, Math.max(0.16, slot.y / 100 + 0.08)),
@@ -427,7 +470,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       shape: rocket.shape,
       scale: 1.15,
     });
-  }, []);
+  }, [activeSlots]);
 
   const handleRocketTap = async (rocket: Rocket, slotIndex: number) => {
     if (!sky) return;
@@ -472,7 +515,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         const msg = err instanceof Error ? err.message : "";
         if (msg === "SEALED_BEFORE_MIDNIGHT" || msg.toLowerCase().includes("permission")) {
           setRevealError(
-            "This wish is still sealed by the server until midnight in the owner's time zone."
+            "This wish is still sealed by the server until January 1, 2027, at 12:00 AM IST (UTC+5:30)."
           );
         } else {
           setRevealError(msg || "Unable to open this wish right now.");
@@ -941,9 +984,9 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           </div>
         </section>
 
-        {/* Rocket Sky Stage (floating inside the aurora lights directly above the skyline) */}
+        {/* Rocket Sky Stage (6 mobile, 8 tablet, 12 desktop — zero overlap) */}
         <section
-          className="relative mt-2 min-h-[280px] flex-1 sm:min-h-[320px] lg:min-h-[300px]"
+          className="relative mt-2 min-h-[380px] flex-1 sm:min-h-[360px] lg:min-h-[310px]"
           aria-label="New Year firework sky"
         >
           {displayRockets.length === 0 ? (
@@ -963,7 +1006,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           ) : (
             <>
               {visibleRockets.map((rocket, idx) => {
-                const slot = ROCKET_SLOTS[idx % ROCKET_SLOTS.length];
+                const slot = activeSlots[idx % activeSlots.length];
                 const palette = COLOR_MAP[rocket.color];
                 const isLaunching = launchingId === rocket.id;
                 const menuOpen = ownerMenuRocketId === rocket.id && isOwner && !isUnlocked;
@@ -1023,7 +1066,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
                       {/* Lock pill before midnight, glowing tag after */}
                       <span
-                        className={`relative mt-1 inline-flex max-w-[96px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md transition duration-300 sm:max-w-[116px] sm:text-xs ${
+                        title={rocket.nickname}
+                        className={`relative mt-1 inline-flex max-w-[110px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md transition duration-300 sm:max-w-[128px] sm:text-xs lg:max-w-[136px] ${
                           isUnlocked && !rocket.lit
                             ? "border-[#f5d076]/65 bg-[#120e3a]/90 text-[#fef3c7] shadow-[0_0_16px_rgba(245,208,118,0.3)] group-hover:border-[#fde68a]"
                             : isUnlocked && rocket.lit

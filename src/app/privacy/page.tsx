@@ -51,8 +51,9 @@ export default function PrivacyPage() {
               <ul className="mt-2.5 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[#c6cde8]">
                 <li>
                   <strong className="text-[#f4f2ff]">Sky owners (Google or Email/Password Sign-In):</strong> Your Firebase account ID,
-                  display name, email (managed by Firebase Auth), sky name, and chosen time
-                  zone so you can manage your sky and open wishes at midnight.
+                  display name, email (managed by Firebase Auth), and sky name so you can
+                  manage your sky and open wishes on January 1, 2027, at 12:00 AM IST
+                  (UTC+5:30).
                 </li>
                 <li>
                   <strong className="text-[#f4f2ff]">Visitors (no account required):</strong> Only the nickname you
@@ -75,9 +76,10 @@ export default function PrivacyPage() {
                 Public lantern appearance data (nickname, color, shape, and launch status)
                 is stored separately from the wish text. Firestore security rules enforce
                 the midnight lock for regular users: sky owners and visitors cannot read a
-                wish document in the app until the server clock reaches January 1 at 00:00
-                IST. Authorized website administrators have restricted moderation access
-                to review messages and remove abusive or harmful content.
+                wish document in the app until the server clock reaches January 1, 2027,
+                at 12:00 AM IST (UTC+5:30). Authorized website administrators have
+                restricted moderation access to review messages and remove abusive or
+                harmful content.
               </p>
             </section>
 

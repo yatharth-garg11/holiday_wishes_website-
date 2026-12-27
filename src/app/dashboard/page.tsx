@@ -92,7 +92,7 @@ export default function DashboardPage() {
   }, [configured]);
 
   const unlockPreview = useMemo(() => {
-    if (clientNowMs === null) return "Jan 1 · 00:00 IST";
+    if (clientNowMs === null) return "January 1, 2027, at 12:00 AM IST (UTC+5:30)";
     const year = getNextNewYear(DEFAULT_IST_TIMEZONE, clientNowMs);
     const ms = getMidnightUtcMs(year, DEFAULT_IST_TIMEZONE);
     return formatUnlockDateLabel(ms, DEFAULT_IST_TIMEZONE);
@@ -325,7 +325,7 @@ export default function DashboardPage() {
                   />
                   <p className="mt-2.5 text-[13px] leading-relaxed text-[#c0c5e6]">
                     Wishes unlock automatically on{" "}
-                    <strong className="text-[#7dd3fc]">{unlockPreview}</strong> (IST).
+                    <strong className="text-[#7dd3fc]">{unlockPreview}</strong>.
                   </p>
                 </div>
 

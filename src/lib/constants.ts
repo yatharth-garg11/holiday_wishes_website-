@@ -1,6 +1,8 @@
 import type { ColorOption, FireworkColor, FireworkShape, ShapeOption } from "./types";
 
 export const ROCKETS_PER_PAGE = 12;
+export const ROCKETS_PER_PAGE_MOBILE = 6;
+export const ROCKETS_PER_PAGE_TABLET = 8;
 export const MAX_SKY_NAME_LENGTH = 60;
 export const MAX_NICKNAME_LENGTH = 30;
 export const MAX_WISH_LENGTH = 500;
@@ -96,7 +98,48 @@ export const SHAPE_IDS: FireworkShape[] = FIREWORK_SHAPES.map((s) => s.id);
 export const COLOR_IDS: FireworkColor[] = FIREWORK_COLORS.map((c) => c.id);
 
 /**
- * Curated 12-slot sky coordinates (percentage left/top) balanced for small phones.
+ * Curated 6-slot coordinates for mobile phones (< 640px).
+ * Wide 2-column × 3-row staggered layout ensures lanterns and truncated
+ * nickname pills never collide — even during floating sway animations.
+ */
+export const ROCKET_SLOTS_MOBILE: ReadonlyArray<{
+  x: number;
+  y: number;
+  tilt: number;
+  scale: number;
+  delay: number;
+}> = [
+  { x: 25, y: 5, tilt: -4, scale: 0.9, delay: 0.0 },
+  { x: 75, y: 9, tilt: 4, scale: 0.9, delay: 0.7 },
+  { x: 28, y: 36, tilt: 3, scale: 0.92, delay: 1.4 },
+  { x: 74, y: 39, tilt: -4, scale: 0.88, delay: 0.4 },
+  { x: 24, y: 67, tilt: -3, scale: 0.9, delay: 1.9 },
+  { x: 74, y: 70, tilt: 4, scale: 0.88, delay: 1.1 },
+];
+
+/**
+ * Curated 8-slot coordinates for tablets (640px–1023px).
+ * Balanced 3-2-3 sky arrangement with ample clearance for every pill.
+ */
+export const ROCKET_SLOTS_TABLET: ReadonlyArray<{
+  x: number;
+  y: number;
+  tilt: number;
+  scale: number;
+  delay: number;
+}> = [
+  { x: 18, y: 7, tilt: -4, scale: 0.92, delay: 0.0 },
+  { x: 50, y: 4, tilt: 3, scale: 0.98, delay: 0.6 },
+  { x: 82, y: 8, tilt: 5, scale: 0.92, delay: 1.3 },
+  { x: 32, y: 35, tilt: 4, scale: 0.96, delay: 0.9 },
+  { x: 68, y: 34, tilt: -5, scale: 0.96, delay: 1.6 },
+  { x: 19, y: 64, tilt: -3, scale: 0.92, delay: 2.1 },
+  { x: 50, y: 66, tilt: 4, scale: 0.94, delay: 0.4 },
+  { x: 81, y: 63, tilt: -4, scale: 0.92, delay: 1.2 },
+];
+
+/**
+ * Curated 12-slot sky coordinates (percentage left/top) for desktop (>= 1024px).
  * Keeps rockets clear of the header above and the city skyline below.
  */
 export const ROCKET_SLOTS: ReadonlyArray<{

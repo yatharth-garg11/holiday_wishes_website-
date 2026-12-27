@@ -91,7 +91,7 @@ export function CountdownTimer({
       <div
         className="glass-panel animate-glow-pulse inline-flex items-center gap-2 rounded-2xl border-[#a855f7]/35 px-4 py-3 sm:gap-3.5 sm:px-6 sm:py-3.5"
         role="timer"
-        aria-label={`Countdown to midnight in ${timeZone}`}
+        aria-label={`Countdown to ${dateLabel}`}
       >
         {units.map((u, i) => (
           <React.Fragment key={u.label}>

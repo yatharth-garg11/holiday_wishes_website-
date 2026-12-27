@@ -118,14 +118,17 @@ export function formatUnlockDateLabel(unlockAtMs: number, timeZone: string): str
   try {
     const datePart = new Intl.DateTimeFormat("en-US", {
       timeZone: safeTz,
-      month: "short",
+      month: "long",
       day: "numeric",
       year: "numeric",
     }).format(new Date(unlockAtMs));
+    if (safeTz === "Asia/Kolkata") {
+      return `${datePart}, at 12:00 AM IST (UTC+5:30)`;
+    }
     const tzShort = formatTimeZoneShort(safeTz, unlockAtMs);
-    return `${datePart} · 00:00 ${tzShort}`;
+    return `${datePart} · 12:00 AM ${tzShort}`;
   } catch {
-    return "Jan 1 · 00:00";
+    return "January 1, 2027, at 12:00 AM IST (UTC+5:30)";
   }
 }
 

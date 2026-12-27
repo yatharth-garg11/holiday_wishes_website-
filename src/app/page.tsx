@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { onAuthStateChanged } from "firebase/auth";
 import { ArrowRight, KeyRound, Lock, Share2, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { EnterSkyCodeModal } from "@/components/EnterSkyCodeModal";
@@ -9,6 +10,8 @@ import { FireworkCanvas } from "@/components/FireworkCanvas";
 import { FloatingLanterns } from "@/components/FloatingLanterns";
 import { HomeFestiveBackdrop } from "@/components/HomeFestiveBackdrop";
 import { SnowfallOverlay } from "@/components/SnowfallOverlay";
+import { getFirebaseServices } from "@/lib/firebase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { DEMO_SKY_CODE } from "@/lib/mockData";
 
 const STEPS = [
@@ -34,7 +37,7 @@ const STEPS = [
     icon: Sparkles,
     title: "Burst them open at midnight",
     description:
-      "Every message stays server-locked until January 1 at 12:00 AM in your time zone.",
+      "Every message stays server-locked until January 1, 2027, at 12:00 AM IST (UTC+5:30).",
     accent: "from-[#38bdf8]/25 to-[#a855f7]/20",
     iconColor: "text-[#e0f2fe]",
     borderHover: "hover:border-[#00d4ff]/55",
@@ -42,7 +45,24 @@ const STEPS = [
 ];
 
 export default function HomePage() {
+  const configured = isFirebaseConfigured();
   const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(!configured);
+
+  useEffect(() => {
+    if (!configured) return;
+    const services = getFirebaseServices();
+    if (!services) {
+      const id = window.setTimeout(() => setAuthReady(true), 0);
+      return () => window.clearTimeout(id);
+    }
+    const unsub = onAuthStateChanged(services.auth, (user) => {
+      setIsSignedIn(Boolean(user));
+      setAuthReady(true);
+    });
+    return unsub;
+  }, [configured]);
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
@@ -78,12 +98,19 @@ export default function HomePage() {
           >
             Live Demo
           </Link>
-          <Link
-            href="/dashboard"
-            className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-[#f1eeff] sm:px-5 sm:py-2"
-          >
-            Sign in
-          </Link>
+          {!authReady ? (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-[38px] w-[108px] animate-pulse rounded-full border border-white/10 bg-[#0d0a26]/65 sm:w-[126px]"
+            />
+          ) : (
+            <Link
+              href="/dashboard"
+              className="btn-ghost-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-[#f1eeff] sm:px-5 sm:py-2"
+            >
+              {isSignedIn ? "My Dashboard" : "Sign in"}
+            </Link>
+          )}
         </nav>
       </header>
 

@@ -18,15 +18,40 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+function getSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit.startsWith("http") ? explicit : `https://${explicit}`;
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prod) return `https://${prod}`;
+  const vercel = process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel}`;
+  return "http://localhost:3000";
+}
+
+const SITE_URL = getSiteUrl();
+const SITE_TITLE = "Midnight Wishes — New Year's Eve 2027 Lantern Sky";
+const SITE_DESCRIPTION =
+  "Share your 4-digit sky code and collect private lantern wishes sealed until January 1, 2027, at 12:00 AM IST (UTC+5:30).";
+
 export const metadata: Metadata = {
-  title: "Midnight Wishes — New Year's Eve Firework Sky",
-  description:
-    "Create your own New Year's Eve sky. Share a private link with friends who send firework wishes sealed until midnight on January 1.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "Midnight Wishes",
-    description:
-      "Send a private firework wish into the New Year sky. Sealed until midnight.",
     type: "website",
+    url: SITE_URL,
+    siteName: "Midnight Wishes",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
