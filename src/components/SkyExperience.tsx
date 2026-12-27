@@ -643,7 +643,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         isUnlocked ? "midnight-gold" : ""
       }`}
     >
-      <SkyBackdrop festiveGlow={isUnlocked} finaleIntensity={finaleIntensity} />
+      <SkyBackdrop
+        festiveGlow={isUnlocked}
+        finaleIntensity={finaleIntensity}
+        auroraPlacement="sky"
+      />
 
       {/* Full-screen firework burst canvas (rises cleanly during the midnight celebration finale) */}
       <div className={`bg-layer-fixed ${midnightPhase === "celebration" ? "z-[45]" : "z-20"}`}>
@@ -727,13 +731,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           </div>
         )}
 
-        {/* Sky Title & Status */}
-        <section className="animate-fade-up mt-3 text-center sm:mt-4">
+        {/* Compact Option A Hero Strip (stacks on mobile, single horizontal band on laptop) */}
+        <section className="animate-fade-up mt-2.5 text-center sm:mt-3">
           {/* Personalized visitor greeting pill */}
           {greeting && (
-            <div className="mb-2.5 flex flex-col items-center gap-1.5">
+            <div className="mb-2 flex flex-col items-center gap-1">
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[13px] font-semibold tracking-wide backdrop-blur-md sm:text-sm ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur-md sm:text-[13px] ${
                   greeting.tone === "midnight"
                     ? "border-[#fde68a]/55 bg-[#26180c]/55 text-[#fef3c7] shadow-[0_0_20px_rgba(245,208,118,0.22)]"
                     : greeting.tone === "returning"
@@ -754,103 +758,153 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <span>{greeting.pill}</span>
               </div>
               {greeting.sub && (
-                <p className="max-w-lg px-2 text-[13px] leading-relaxed text-[#d2dcf4] sm:text-sm">
+                <p className="max-w-lg px-2 text-xs leading-relaxed text-[#d2dcf4] sm:text-[13px]">
                   {greeting.sub}
                 </p>
               )}
             </div>
           )}
 
-          <h1
-            className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl ${
-              isUnlocked
-                ? "text-[#fffbeb] drop-shadow-[0_4px_26px_rgba(245,208,118,0.34)]"
-                : "text-[#f8f6ff] drop-shadow-[0_4px_24px_rgba(124,58,237,0.35)]"
-            }`}
-          >
-            {sky.name}
-          </h1>
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm text-[#c4c9e8] sm:text-[15px]">
-            <span>
-              {rockets.length} {rockets.length === 1 ? "lantern" : "lanterns"} in the sky
-            </span>
-            {isUnlocked && isOwner && rockets.length > 0 && (
-              <>
-                <span className="text-[#a855f7]/60">·</span>
-                <span className="font-semibold text-[#7dd3fc]">
-                  {litCount}/{rockets.length} opened
+          {/* Title + 4-Digit Sky Code + Countdown arranged cleanly in one balanced row on laptop */}
+          <div className="flex flex-col items-center justify-center gap-3 lg:flex-row lg:flex-wrap lg:gap-5">
+            <div className="text-center lg:text-left">
+              <h1
+                className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[34px] ${
+                  isUnlocked
+                    ? "text-[#fffbeb] drop-shadow-[0_4px_26px_rgba(245,208,118,0.34)]"
+                    : "text-[#f8f6ff] drop-shadow-[0_4px_24px_rgba(124,58,237,0.35)]"
+                }`}
+              >
+                {sky.name}
+              </h1>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[13px] text-[#c4c9e8] lg:justify-start lg:text-sm">
+                <span>
+                  {rockets.length} {rockets.length === 1 ? "lantern" : "lanterns"} in the sky
                 </span>
-              </>
-            )}
-          </div>
-
-          {/* Prominent enlarged 4-digit Sky Code + instant Share strip for owners */}
-          {isOwner && sky.shareCode && (
-            <div
-              className={`glass-panel animate-glow-pulse mx-auto mt-4 flex w-full max-w-lg flex-col items-center justify-between gap-3 rounded-2xl px-4 py-3.5 sm:flex-row sm:px-5 sm:py-3.5 ${
-                isUnlocked ? "border-[#f5d076]/50" : "border-[#38bdf8]/45"
-              }`}
-            >
-              <div className="flex flex-col items-center sm:items-start">
-                <span
-                  className={`text-xs font-semibold uppercase tracking-[0.18em] ${
-                    isUnlocked ? "text-[#fde68a]" : "text-[#b6d5fa]"
-                  }`}
-                >
-                  Your 4-Digit Sky Code
-                </span>
-                <span className="electric-shimmer-text mt-0.5 font-display text-3xl font-bold leading-none tracking-[0.26em] tabular-nums sm:text-4xl">
-                  {sky.shareCode}
-                </span>
-              </div>
-
-              <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => void handleQuickCopyCode()}
-                  className="btn-electric inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold sm:flex-none"
-                  aria-label="Copy 4-digit sky code"
-                >
-                  {copiedCodeInline ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" />
-                      Copy Code
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleQuickWhatsApp}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/22 px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:border-emerald-300/75 hover:bg-emerald-500/32 active:scale-95 sm:flex-none"
-                  aria-label="Share code on WhatsApp"
-                >
-                  <MessageCircle className="h-4 w-4 text-emerald-300" />
-                  WhatsApp
-                </button>
+                {isUnlocked && isOwner && rockets.length > 0 && (
+                  <>
+                    <span className="text-[#a855f7]/60">·</span>
+                    <span className="font-semibold text-[#7dd3fc]">
+                      {litCount}/{rockets.length} opened
+                    </span>
+                  </>
+                )}
               </div>
             </div>
-          )}
 
-          {/* Full Countdown before midnight */}
-          {!isUnlocked && (
-            <div className="mt-4">
+            {/* Prominent enlarged 4-digit Sky Code + instant Share strip for owners */}
+            {isOwner && sky.shareCode && (
+              <div
+                className={`glass-panel animate-glow-pulse flex w-full max-w-md flex-col items-center justify-between gap-2.5 rounded-2xl px-4 py-2.5 sm:flex-row sm:px-4 sm:py-2.5 lg:w-auto lg:max-w-none lg:gap-3.5 ${
+                  isUnlocked ? "border-[#f5d076]/50" : "border-[#38bdf8]/45"
+                }`}
+              >
+                <div className="flex flex-col items-center sm:items-start">
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${
+                      isUnlocked ? "text-[#fde68a]" : "text-[#b6d5fa]"
+                    }`}
+                  >
+                    Sky Code
+                  </span>
+                  <span className="electric-shimmer-text font-display text-2xl font-bold leading-none tracking-[0.22em] tabular-nums sm:text-[28px]">
+                    {sky.shareCode}
+                  </span>
+                </div>
+
+                <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => void handleQuickCopyCode()}
+                    className="btn-electric inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] font-bold sm:flex-none"
+                    aria-label="Copy 4-digit sky code"
+                  >
+                    {copiedCodeInline ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy Code
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleQuickWhatsApp}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/22 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-100 transition hover:border-emerald-300/75 hover:bg-emerald-500/32 active:scale-95 sm:flex-none"
+                    aria-label="Share code on WhatsApp"
+                  >
+                    <MessageCircle className="h-4 w-4 text-emerald-300" />
+                    WhatsApp
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Countdown before midnight */}
+            {!isUnlocked && (
               <CountdownTimer
                 unlockAtMs={sky.unlockAtMs}
                 timeZone={sky.timeZone}
                 forceUnlocked={isUnlocked}
               />
-            </div>
-          )}
+            )}
+          </div>
+
+          {/* Primary Action CTA placed cleanly ABOVE the aurora & lanterns — zero scroll, zero overlap */}
+          <div className="mx-auto mt-3.5 flex w-full max-w-md items-center justify-center gap-2.5 sm:max-w-lg">
+            {isUnlocked && isOwner ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleBurstNext}
+                  className="btn-electric flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[15px] font-bold tracking-wide sm:flex-none sm:px-7"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {litCount < rockets.length
+                    ? `Burst Next Wish (${rockets.length - litCount} left)`
+                    : "Replay a Firework"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="btn-ghost-glow inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl text-[#e0f2fe]"
+                  aria-label="Add your own wish"
+                >
+                  <Plus className="h-5 w-5" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="btn-electric flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[15px] font-bold tracking-wide sm:flex-none sm:px-8"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Send a Firework Wish
+                </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen((v) => !v)}
+                    className="inline-flex h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#38bdf8]/50 bg-[#0f1c47]/90 px-4 text-sm font-bold text-[#e0f2fe] shadow-[0_0_20px_rgba(56,189,248,0.2)] transition hover:border-[#38bdf8]/80 hover:bg-[#172863] active:scale-95"
+                  >
+                    <Share2 className="h-4 w-4 text-[#7dd3fc]" />
+                    Share
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </section>
 
-        {/* Rocket Sky Stage (up to 12 rockets per screen, expands cleanly on desktop) */}
+        {/* Rocket Sky Stage (floating inside the aurora lights directly above the skyline) */}
         <section
-          className="relative mt-2 min-h-[340px] flex-1 sm:min-h-[380px] lg:min-h-[420px]"
+          className="relative mt-2 min-h-[300px] flex-1 sm:min-h-[340px] lg:min-h-[340px]"
           aria-label="New Year firework sky"
         >
           {rockets.length === 0 ? (
@@ -1033,62 +1087,16 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       {/* City Skyline anchored above safe bottom action bar */}
       <CitySkyline isMidnight={isUnlocked} className="mt-auto" />
 
-      {/* Bottom Action Dock */}
-      <footer className="safe-pb relative z-30 bg-[#04030c] px-4 pt-2 sm:px-6">
-        <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-2.5">
-          {isUnlocked && isOwner ? (
-            <div className="flex w-full items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleBurstNext}
-                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold tracking-wide"
-              >
-                <Sparkles className="h-4 w-4" />
-                {litCount < rockets.length
-                  ? `Burst Next Wish (${rockets.length - litCount} left)`
-                  : "Replay a Firework"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setComposerOpen(true)}
-                className="btn-ghost-glow inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[#e0f2fe]"
-                aria-label="Add your own wish"
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex w-full items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setComposerOpen(true)}
-                className="btn-electric flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold tracking-wide"
-              >
-                <Sparkles className="h-4 w-4" />
-                Send a Firework Wish
-              </button>
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => setShareOpen((v) => !v)}
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#38bdf8]/50 bg-[#0f1c47]/90 px-4 text-sm font-bold text-[#e0f2fe] shadow-[0_0_20px_rgba(56,189,248,0.2)] transition hover:border-[#38bdf8]/80 hover:bg-[#172863] active:scale-95"
-                >
-                  <Share2 className="h-4 w-4 text-[#7dd3fc]" />
-                  Share
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="flex items-center gap-3.5 text-[13px] text-[#aeb4d8]">
-            <Link href="/dashboard" className="font-medium transition hover:text-[#7dd3fc]">
-              Create your own sky
-            </Link>
-            <span className="text-[#a855f7]/55">·</span>
-            <Link href="/privacy" className="font-medium transition hover:text-[#7dd3fc]">
-              Privacy
-            </Link>
-          </div>
+      {/* Minimal footer below unclipped skyline (never overlaps lanterns) */}
+      <footer className="safe-pb relative z-20 bg-[#04030c] px-4 pt-1.5 text-center sm:px-6">
+        <div className="mx-auto flex items-center justify-center gap-3.5 text-[13px] text-[#aeb4d8]">
+          <Link href="/dashboard" className="font-medium transition hover:text-[#7dd3fc]">
+            Create your own sky
+          </Link>
+          <span className="text-[#a855f7]/55">·</span>
+          <Link href="/privacy" className="font-medium transition hover:text-[#7dd3fc]">
+            Privacy
+          </Link>
         </div>
       </footer>
 

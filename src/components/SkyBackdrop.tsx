@@ -62,9 +62,15 @@ interface SkyBackdropProps {
   festiveGlow?: boolean;
   /** 0..1 intensity during the final 10-second countdown (darkens sky & boosts star glow). */
   finaleIntensity?: number;
+  /** "sky" positions the aurora lower so it sits directly above the skyline and wraps floating lanterns. */
+  auroraPlacement?: "default" | "sky";
 }
 
-export function SkyBackdrop({ festiveGlow = false, finaleIntensity = 0 }: SkyBackdropProps) {
+export function SkyBackdrop({
+  festiveGlow = false,
+  finaleIntensity = 0,
+  auroraPlacement = "default",
+}: SkyBackdropProps) {
   const clamped = Math.max(0, Math.min(1, finaleIntensity));
   const starBoost = 1 + clamped * 0.95;
 
@@ -104,50 +110,86 @@ export function SkyBackdrop({ festiveGlow = false, finaleIntensity = 0 }: SkyBac
         }}
       />
 
-      {/* Subtle static aurora borealis curtain sweeping gently across the night sky */}
+      {/* Static northern-lights aurora curtains with soft vertical light rays */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[62vh] min-h-[360px] overflow-hidden"
+        className={`pointer-events-none absolute inset-x-0 overflow-hidden ${
+          auroraPlacement === "sky"
+            ? "bottom-[96px] h-[60vh] min-h-[320px] max-h-[540px] sm:bottom-[136px] lg:bottom-[156px]"
+            : "top-0 h-[72vh] min-h-[420px]"
+        }`}
         style={{
-          opacity: Math.max(0.25, 0.58 - clamped * 0.25),
+          opacity: Math.max(0.28, 0.9 - clamped * 0.35),
           maskImage:
-            "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.55) 70%, transparent 100%)",
+            auroraPlacement === "sky"
+              ? "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.88) 26%, rgba(0,0,0,0.96) 68%, transparent 100%)"
+              : "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.72) 66%, transparent 100%)",
           WebkitMaskImage:
-            "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.55) 70%, transparent 100%)",
+            auroraPlacement === "sky"
+              ? "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.88) 26%, rgba(0,0,0,0.96) 68%, transparent 100%)"
+              : "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.72) 66%, transparent 100%)",
         }}
       >
         <svg
-          viewBox="0 0 1440 520"
+          viewBox="0 0 1440 560"
           preserveAspectRatio="xMidYMin slice"
           className="h-full w-full"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
-            <linearGradient id="staticAuroraCurtainA" x1="0" y1="0" x2="1440" y2="260" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
-              <stop offset="22%" stopColor="#2DD4BF" stopOpacity="0.28" />
-              <stop offset="48%" stopColor="#38BDF8" stopOpacity="0.24" />
-              <stop offset="72%" stopColor="#A855F7" stopOpacity="0.28" />
+            <linearGradient id="staticAuroraCurtainA" x1="0" y1="60" x2="1440" y2="280" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#10B981" stopOpacity="0" />
+              <stop offset="16%" stopColor="#2DD4BF" stopOpacity="0.46" />
+              <stop offset="38%" stopColor="#38BDF8" stopOpacity="0.42" />
+              <stop offset="62%" stopColor="#818CF8" stopOpacity="0.38" />
+              <stop offset="82%" stopColor="#C084FC" stopOpacity="0.44" />
               <stop offset="100%" stopColor="#7C3AED" stopOpacity="0" />
             </linearGradient>
-            <linearGradient id="staticAuroraCurtainB" x1="120" y1="80" x2="1320" y2="380" gradientUnits="userSpaceOnUse">
+            <linearGradient id="staticAuroraCurtainB" x1="80" y1="80" x2="1360" y2="400" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#A855F7" stopOpacity="0" />
-              <stop offset="30%" stopColor={festiveGlow ? "#F5D076" : "#818CF8"} stopOpacity={festiveGlow ? "0.22" : "0.2"} />
-              <stop offset="56%" stopColor="#2DD4BF" stopOpacity="0.24" />
-              <stop offset="80%" stopColor="#38BDF8" stopOpacity="0.18" />
+              <stop offset="22%" stopColor={festiveGlow ? "#F5D076" : "#A855F7"} stopOpacity={festiveGlow ? "0.34" : "0.36"} />
+              <stop offset="48%" stopColor="#2DD4BF" stopOpacity="0.44" />
+              <stop offset="72%" stopColor="#00D4FF" stopOpacity="0.38" />
+              <stop offset="90%" stopColor="#34D399" stopOpacity="0.24" />
               <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
             </linearGradient>
+            <linearGradient id="staticAuroraRayTeal" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#2DD4BF" stopOpacity="0.26" />
+              <stop offset="52%" stopColor="#38BDF8" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="staticAuroraRayViolet" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#C084FC" stopOpacity="0.24" />
+              <stop offset="55%" stopColor="#818CF8" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#A855F7" stopOpacity="0" />
+            </linearGradient>
             <filter id="staticAuroraBlur" x="-10%" y="-20%" width="120%" height="140%">
-              <feGaussianBlur stdDeviation="28" />
+              <feGaussianBlur stdDeviation="24" />
+            </filter>
+            <filter id="staticAuroraRayBlur" x="-30%" y="-10%" width="160%" height="120%">
+              <feGaussianBlur stdDeviation="14" />
             </filter>
           </defs>
+
+          {/* Subtle vertical northern-lights rays rising from the aurora ribbons */}
+          <g filter="url(#staticAuroraRayBlur)" opacity="0.8">
+            <path d="M120 340 L175 18 L235 18 L185 340 Z" fill="url(#staticAuroraRayTeal)" />
+            <path d="M270 310 L318 0 L392 0 L345 310 Z" fill="url(#staticAuroraRayViolet)" />
+            <path d="M470 290 L515 24 L568 24 L525 290 Z" fill="url(#staticAuroraRayTeal)" />
+            <path d="M680 300 L724 8 L792 8 L748 300 Z" fill="url(#staticAuroraRayTeal)" />
+            <path d="M890 275 L940 16 L1005 16 L958 275 Z" fill="url(#staticAuroraRayViolet)" />
+            <path d="M1085 320 L1132 0 L1200 0 L1155 320 Z" fill="url(#staticAuroraRayTeal)" />
+            <path d="M1260 280 L1308 32 L1365 32 L1318 280 Z" fill="url(#staticAuroraRayViolet)" />
+          </g>
+
+          {/* Layered sweeping aurora ribbon waves */}
           <g filter="url(#staticAuroraBlur)">
             <path
-              d="M-60 220 C 180 70, 420 260, 720 130 C 1020 10, 1240 210, 1500 95 L 1500 280 C 1220 355, 980 185, 700 315 C 420 430, 180 245, -60 355 Z"
+              d="M-80 230 C 170 55, 420 275, 720 125 C 1020 -10, 1250 220, 1520 85 L 1520 285 C 1230 375, 980 185, 700 325 C 420 450, 175 250, -80 360 Z"
               fill="url(#staticAuroraCurtainA)"
             />
             <path
-              d="M-40 160 C 240 290, 520 55, 860 195 C 1140 305, 1300 130, 1490 190 L 1490 325 C 1260 265, 1080 415, 800 320 C 500 215, 220 390, -40 295 Z"
+              d="M-60 175 C 230 315, 520 55, 860 205 C 1150 320, 1310 125, 1510 195 L 1510 345 C 1270 275, 1085 435, 800 330 C 495 215, 220 405, -60 305 Z"
               fill="url(#staticAuroraCurtainB)"
             />
           </g>
