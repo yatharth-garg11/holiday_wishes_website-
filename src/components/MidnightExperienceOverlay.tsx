@@ -31,13 +31,13 @@ export function MidnightExperienceOverlay({
         aria-modal="true"
         aria-label={`Happy New Year ${year}`}
       >
-        {/* Subtle warm-gold top vignette leaving the synchronized fireworks vivid across the entire sky */}
+        {/* Subtle soft blur + warm radial darkening behind the text (fireworks at z-[45] stay crisp!) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 backdrop-blur-[4px] transition-all duration-700 ease-out sm:backdrop-blur-[5px]"
           style={{
             background:
-              "radial-gradient(ellipse 68% 48% at 50% 52%, rgba(4, 3, 14, 0.56) 0%, rgba(4, 3, 14, 0.16) 65%, transparent 100%)",
+              "radial-gradient(ellipse 72% 52% at 50% 50%, rgba(4, 3, 14, 0.64) 0%, rgba(4, 3, 14, 0.32) 64%, rgba(4, 3, 14, 0.16) 100%)",
           }}
         />
 
@@ -85,11 +85,11 @@ export function MidnightExperienceOverlay({
       aria-live="assertive"
       aria-label={`${clampedSec} seconds until midnight ${year}`}
     >
-      {/* Progressive hush darkening layer */}
+      {/* Progressive hush darkening + consistent subtle blur so the 10s countdown stands out cleanly */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out"
-        style={{ backgroundColor: "#020108", opacity: darknessOpacity }}
+        className="pointer-events-none absolute inset-0 backdrop-blur-[5px] transition-colors duration-700 ease-out sm:backdrop-blur-[6px]"
+        style={{ backgroundColor: `rgba(2, 1, 8, ${darknessOpacity.toFixed(2)})` }}
       />
 
       {/* Skip control in top corner */}

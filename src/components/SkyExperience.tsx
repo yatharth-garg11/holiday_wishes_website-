@@ -48,6 +48,37 @@ import { SkyBackdrop } from "./SkyBackdrop";
 import { WishComposerModal } from "./WishComposerModal";
 import { WishRevealModal } from "./WishRevealModal";
 
+interface StoredVisitor {
+  name: string;
+  sentCount: number;
+}
+
+function sanitizeVisitorName(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 24);
+}
+
+function getIstHour(): number {
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    hour12: false,
+  }).format(new Date());
+  const num = Number(formatted);
+  return Number.isFinite(num) ? num % 24 : 19;
+}
+
+function getTimeGreeting(hour: number): string {
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 22) return "Good evening";
+  return "Almost midnight";
+}
+
 interface SkyExperienceProps {
   skyId: string;
 }
@@ -80,6 +111,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   const [ownerMenuRocketId, setOwnerMenuRocketId] = useState<string | null>(null);
   const [copiedCodeInline, setCopiedCodeInline] = useState(false);
 
+  // Personalized visitor greeting state (zero Firestore reads: localStorage + optional ?to= param)
+  const [visitorName, setVisitorName] = useState<string>("");
+  const [visitorSentCount, setVisitorSentCount] = useState(0);
+  const [istHour, setIstHour] = useState<number | null>(null);
+
   // Midnight Experience states (final 10s countdown -> synchronized firework finale)
   const [midnightPhase, setMidnightPhase] = useState<"idle" | "countdown" | "celebration">("idle");
   const [midnightSecondsLeft, setMidnightSecondsLeft] = useState(10);
@@ -101,6 +137,34 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   useEffect(() => {
     const id = window.setTimeout(() => {
       setShareUrl(`${window.location.origin}/s/${skyId}`);
+      setIstHour(getIstHour());
+
+      // Read optional ?to=<name> parameter or remembered visitor nickname from localStorage
+      const params = new URLSearchParams(window.location.search);
+      const urlName = sanitizeVisitorName(params.get("to"));
+      let stored: StoredVisitor | null = null;
+      try {
+        const raw = window.localStorage.getItem(`mw_visitor_${skyId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<StoredVisitor>;
+          const clean = sanitizeVisitorName(parsed.name);
+          if (clean) {
+            stored = {
+              name: clean,
+              sentCount: Math.max(0, Number(parsed.sentCount) || 0),
+            };
+          }
+        }
+      } catch {
+        // Ignore unavailable or corrupted localStorage.
+      }
+
+      if (stored) {
+        setVisitorName(urlName || stored.name);
+        setVisitorSentCount(stored.sentCount);
+      } else if (urlName) {
+        setVisitorName(urlName);
+      }
     }, 0);
     return () => window.clearTimeout(id);
   }, [skyId]);
@@ -269,6 +333,56 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
   const isUnlocked = isDemo ? demoMidnight : clockUnlocked;
 
+  // Compute personalized greeting pill & sub-line cleanly from client state
+  const greeting = useMemo(() => {
+    if (istHour === null || !sky) return null;
+    const timeWord = getTimeGreeting(istHour);
+    const hasName = Boolean(visitorName);
+    const displayName = visitorName || "friend";
+    const isReturning = !isOwner && visitorSentCount > 0;
+
+    if (isUnlocked) {
+      return {
+        tone: "midnight" as const,
+        icon: "midnight" as const,
+        pill: hasName && !isOwner
+          ? `Happy New Year ${sky.year}, ${visitorName}!`
+          : `Happy New Year ${sky.year}!`,
+        sub: isOwner
+          ? "It’s past midnight — tap any glowing lantern to open your wishes."
+          : `It’s past midnight! Watch the lanterns glow inside ${sky.name}.`,
+      };
+    }
+
+    if (isReturning) {
+      return {
+        tone: "returning" as const,
+        icon: "returning" as const,
+        pill: `Welcome back, ${displayName}!`,
+        sub:
+          visitorSentCount > 1
+            ? `Your ${visitorSentCount} lanterns are glowing safely in ${sky.name} — sealed until midnight.`
+            : `Your lantern is glowing safely in ${sky.name} — sealed until midnight.`,
+      };
+    }
+
+    if (isOwner) {
+      return {
+        tone: "eve" as const,
+        icon: "eve" as const,
+        pill: `${timeWord}!`,
+        sub: null,
+      };
+    }
+
+    return {
+      tone: "eve" as const,
+      icon: "eve" as const,
+      pill: `${timeWord}, ${displayName}!`,
+      sub: `You’re invited to seal a lantern wish in ${sky.name} before midnight.`,
+    };
+  }, [istHour, sky, visitorName, visitorSentCount, isOwner, isUnlocked]);
+
   const totalPages = Math.max(1, Math.ceil(rockets.length / ROCKETS_PER_PAGE));
   const safePage = Math.min(page, totalPages - 1);
 
@@ -379,6 +493,23 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     const { rocket } = await submitWish(sky, input);
     setRockets((prev) => [rocket, ...prev]);
     setPage(0);
+
+    // Remember visitor nickname locally for personalized returning greetings (zero extra DB reads)
+    const cleanName = sanitizeVisitorName(input.nickname);
+    if (cleanName) {
+      const nextCount = visitorSentCount + 1;
+      setVisitorName(cleanName);
+      setVisitorSentCount(nextCount);
+      try {
+        window.localStorage.setItem(
+          `mw_visitor_${skyId}`,
+          JSON.stringify({ name: cleanName, sentCount: nextCount } satisfies StoredVisitor)
+        );
+      } catch {
+        // Ignore storage quota errors.
+      }
+    }
+
     canvasRef.current?.launchBurst({
       x: 0.5,
       y: 0.28,
@@ -386,7 +517,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       shape: rocket.shape,
       scale: 1.05,
     });
-    showToast(`Your rocket is sealed in ${sky.name} until midnight!`);
+    showToast(`Your lantern is sealed in ${sky.name} until midnight!`);
   };
 
   const handleDeleteRocket = async (rocket: Rocket) => {
@@ -598,6 +729,38 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
         {/* Sky Title & Status */}
         <section className="animate-fade-up mt-3 text-center sm:mt-4">
+          {/* Personalized visitor greeting pill */}
+          {greeting && (
+            <div className="mb-2.5 flex flex-col items-center gap-1.5">
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur-md ${
+                  greeting.tone === "midnight"
+                    ? "border-[#fde68a]/55 bg-[#26180c]/55 text-[#fef3c7] shadow-[0_0_20px_rgba(245,208,118,0.22)]"
+                    : greeting.tone === "returning"
+                      ? "border-[#c084fc]/50 bg-[#180e3a]/85 text-[#e9d5ff] shadow-[0_0_18px_rgba(168,85,247,0.22)]"
+                      : "border-[#38bdf8]/45 bg-[#0d1033]/82 text-[#bae6fd] shadow-[0_0_18px_rgba(56,189,248,0.18)]"
+                }`}
+              >
+                <Sparkles
+                  className={`h-3.5 w-3.5 ${
+                    greeting.tone === "midnight"
+                      ? "text-[#fde68a]"
+                      : greeting.tone === "returning"
+                        ? "text-[#d8b4fe]"
+                        : "text-[#7dd3fc]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{greeting.pill}</span>
+              </div>
+              {greeting.sub && (
+                <p className="max-w-md px-2 text-xs leading-relaxed text-[#c7d2f0]">
+                  {greeting.sub}
+                </p>
+              )}
+            </div>
+          )}
+
           <h1
             className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl ${
               isUnlocked
