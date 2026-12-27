@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 // ---------------------------------------------------------------------------
-// Static & contract verification of firestore.rules + core security invariants
+// Static & security-contract verification of firestore.rules + server APIs
 // ---------------------------------------------------------------------------
 const rootDir = path.resolve(import.meta.dirname, "..");
 const rulesText = fs.readFileSync(path.join(rootDir, "firestore.rules"), "utf8");
@@ -27,17 +27,33 @@ test("Firestore rules enforce midnight seal using server request.time and email 
   );
 });
 
-test("Firestore rules lock sky unlockAt, timeZone, and ownerUid against owner tampering", () => {
+test("Firestore rules lock sky unlockAt, timeZone, active, and ownerUid against owner tampering", () => {
   assert.match(rulesText, /request\.resource\.data\.unlockAt\s*==\s*resource\.data\.unlockAt/);
   assert.match(rulesText, /request\.resource\.data\.ownerUid\s*==\s*resource\.data\.ownerUid/);
   assert.match(rulesText, /request\.resource\.data\.timeZone\s*==\s*resource\.data\.timeZone/);
+  assert.match(rulesText, /request\.resource\.data\.active\s*==\s*resource\.data\.active/);
 });
 
-test("Firestore rules verify wishes copy parent sky ownerUid & unlockAt on create", () => {
-  assert.match(rulesText, /request\.resource\.data\.ownerUid\s*==\s*getSky\(skyId\)\.ownerUid/);
-  assert.match(rulesText, /request\.resource\.data\.unlockAt\s*==\s*getSky\(skyId\)\.unlockAt/);
-  assert.match(rulesText, /request\.resource\.data\.message\.size\(\)\s*<=\s*500/);
-  assert.match(rulesText, /allow\s+update:\s*if\s+false;/);
+test("Firestore rules block direct client creation of skies, rockets, wishes, and skyCodes", () => {
+  const skiesStart = rulesText.indexOf("match /skies/{skyId}");
+  const rocketsStart = rulesText.indexOf("match /rockets/{rocketId}");
+  const wishesStart = rulesText.indexOf("match /wishes/{rocketId}");
+  const codesStart = rulesText.indexOf("match /skyCodes/{code}");
+  const rateLimitsStart = rulesText.indexOf("match /_rateLimits/{docId}");
+  const reportsStart = rulesText.indexOf("match /reports/{reportId}");
+
+  const skiesBlock = rulesText.slice(skiesStart, rocketsStart);
+  const rocketsBlock = rulesText.slice(rocketsStart, wishesStart);
+  const wishesBlock = rulesText.slice(wishesStart, codesStart);
+  const codesBlock = rulesText.slice(codesStart, rateLimitsStart);
+  const rateLimitsBlock = rulesText.slice(rateLimitsStart, reportsStart);
+
+  assert.match(skiesBlock, /allow\s+create,\s*delete:\s*if\s+false;/);
+  assert.match(rocketsBlock, /allow\s+create:\s*if\s+false;/);
+  assert.match(wishesBlock, /allow\s+create:\s*if\s+false;/);
+  assert.match(wishesBlock, /allow\s+update:\s*if\s+false;/);
+  assert.match(codesBlock, /allow\s+get,\s*list,\s*create,\s*update,\s*delete:\s*if\s+false;/);
+  assert.match(rateLimitsBlock, /allow\s+read,\s*write:\s*if\s+false;/);
 });
 
 test("Firestore rules disallow public listing of skies", () => {
@@ -47,22 +63,10 @@ test("Firestore rules disallow public listing of skies", () => {
   );
 });
 
-test("Firestore rules allow verified owner deletion & write-only moderation reports", () => {
+test("Firestore rules allow verified owner deletion of individual wishes & write-only reports", () => {
   assert.match(rulesText, /match\s+\/reports\/\{reportId\}/);
   assert.match(rulesText, /allow\s+read,\s*update,\s*delete:\s*if\s+false;/);
   assert.match(rulesText, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
-});
-
-test("Firestore rules allow 4-digit skyCodes lookup without listing", () => {
-  const codesStart = rulesText.indexOf("match /skyCodes/{code}");
-  const reportsStart = rulesText.indexOf("match /reports/{reportId}");
-  assert.ok(codesStart > 0 && reportsStart > codesStart, "Expected /skyCodes/{code} block");
-  const codesBlock = rulesText.slice(codesStart, reportsStart);
-  assert.match(codesBlock, /allow\s+get:\s*if\s+code\.matches\('\^\[0-9\]\{4\}\$'\);/);
-  assert.match(codesBlock, /allow\s+list:\s*if\s+false;/);
-  assert.match(codesBlock, /allow\s+create:\s*if\s+isVerifiedNonAnonymousUser\(\)/);
-  assert.match(codesBlock, /allow\s+update:\s*if\s+false;/);
-  assert.match(codesBlock, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
 });
 
 test("Firestore rules lock /admins collection against client tampering and listing", () => {
@@ -86,7 +90,7 @@ test("Firestore rules restrict /users listing to admins and prevent createdAt ta
   assert.match(usersBlock, /request\.resource\.data\.createdAt\s*==\s*resource\.data\.createdAt/);
 });
 
-test("Firestore rules enforce email verification for password users without breaking Google or guests", () => {
+test("Firestore rules enforce email verification for password users without breaking Google", () => {
   assert.match(
     rulesText,
     /function\s+isEmailVerifiedIfPassword\(\)\s*\{\s*return\s+isSignedIn\(\)\s*&&\s*\(\s*request\.auth\.token\.firebase\.sign_in_provider\s*!=\s*'password'\s*\|\|\s*request\.auth\.token\.email_verified\s*==\s*true\s*\);\s*\}/
@@ -95,25 +99,6 @@ test("Firestore rules enforce email verification for password users without brea
     rulesText,
     /function\s+isAdmin\(\)\s*\{\s*return\s+isSignedIn\(\)\s*&&\s*isEmailVerifiedIfPassword\(\)\s*&&\s*exists\(/
   );
-
-  // Skies create/update/delete must use verified helpers
-  const skiesStart = rulesText.indexOf("match /skies/{skyId}");
-  const rocketsStart = rulesText.indexOf("match /rockets/{rocketId}");
-  const skiesBlock = rulesText.slice(skiesStart, rocketsStart);
-  assert.match(skiesBlock, /allow\s+get:\s*if\s+true;/);
-  assert.match(skiesBlock, /allow\s+create:\s*if\s+isVerifiedNonAnonymousUser\(\)/);
-  assert.match(skiesBlock, /allow\s+update:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\)/);
-  assert.match(skiesBlock, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
-
-  // Guest wish submissions remain open without requiring sign-in or email verification
-  const wishesStart = rulesText.indexOf("match /wishes/{rocketId}");
-  const skyCodesStart = rulesText.indexOf("match /skyCodes/{code}");
-  const rocketsBlock = rulesText.slice(rocketsStart, wishesStart);
-  const wishesBlock = rulesText.slice(wishesStart, skyCodesStart);
-  assert.match(rocketsBlock, /allow\s+create:\s*if\s+skyExists\(skyId\)/);
-  assert.ok(!rocketsBlock.slice(0, rocketsBlock.indexOf("allow update:")).includes("isVerified"));
-  assert.match(wishesBlock, /allow\s+create:\s*if\s+skyExists\(skyId\)/);
-  assert.ok(!wishesBlock.slice(wishesBlock.indexOf("allow create:")).includes("isVerifiedNonAnonymousUser"));
 });
 
 test("Admin page removes public sign-up and enforces verified owner login", () => {
@@ -148,20 +133,45 @@ test("Firestore rules enforce admin-only collectionGroup moderation for rockets 
   assert.match(cgWishesBlock, /allow\s+get,\s*list,\s*delete:\s*if\s+isAdmin\(\);/);
 });
 
-test("Firestore rules enforce default deny catch-all", () => {
-  assert.match(rulesText, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;\s*\}/);
+test("Server-side APIs enforce persistent fail-closed rate limits, atomic writes, and ownership", () => {
+  const wishApi = fs.readFileSync(path.join(rootDir, "src/app/api/wishes/route.ts"), "utf8");
+  assert.match(wishApi, /checkPersistentWishRateLimit/);
+  assert.match(wishApi, /RateLimitUnavailableError/);
+  assert.match(wishApi, /status:\s*503/);
+  assert.match(wishApi, /db\.runTransaction/);
+  assert.match(wishApi, /skyData\.active\s*!==\s*true/);
+  assert.match(wishApi, /WISHES_CLOSED_MESSAGE/);
+  assert.match(wishApi, /tx\.create\(rocketRef/);
+  assert.match(wishApi, /tx\.create\(wishRef/);
+
+  const skyApi = fs.readFileSync(path.join(rootDir, "src/app/api/skies/route.ts"), "utf8");
+  assert.match(skyApi, /verifyAuthenticatedRequest/);
+  assert.match(skyApi, /checkPersistentSkyCreateRateLimit/);
+  assert.match(skyApi, /db\.runTransaction/);
+  assert.match(skyApi, /tx\.get\(codeRef\)/);
+
+  const deleteApi = fs.readFileSync(path.join(rootDir, "src/app/api/skies/[skyId]/route.ts"), "utf8");
+  assert.match(deleteApi, /verifyAuthenticatedRequest/);
+  assert.match(deleteApi, /skyData\.ownerUid\s*!==\s*decoded\.uid/);
+  assert.match(deleteApi, /update\(\{\s*active:\s*false\s*\}\)/);
+  assert.match(deleteApi, /deleteCollectionInChunks\(skyRef\.collection\("rockets"\)\)/);
+  assert.match(deleteApi, /deleteCollectionInChunks\(skyRef\.collection\("wishes"\)\)/);
+  assert.match(deleteApi, /deleteReportsForSky/);
+  assert.match(deleteApi, /codeSnap\.data\(\)\?\.skyId\s*===\s*parsedId\.data/);
+
+  const resolveApi = fs.readFileSync(path.join(rootDir, "src/app/api/sky-codes/resolve/route.ts"), "utf8");
+  assert.match(resolveApi, /checkPersistentCodeLookupRateLimit/);
+  assert.match(resolveApi, /recordFailedSkyCodeLookup/);
+  assert.ok(!resolveApi.includes("ownerUid:"), "Resolve endpoint must NEVER return ownerUid");
+  assert.match(resolveApi, /return NextResponse\.json\(\{\s*ok:\s*true,\s*skyId\s*\}\)/);
 });
 
-test("Firestore rules block rocket and wish creation after midnight using server request.time", () => {
-  const rocketsStart = rulesText.indexOf("match /rockets/{rocketId}");
-  const wishesStart = rulesText.indexOf("match /wishes/{rocketId}");
-  const skyCodesStart = rulesText.indexOf("match /skyCodes/{code}");
-
-  const rocketsBlock = rulesText.slice(rocketsStart, wishesStart);
-  const wishesBlock = rulesText.slice(wishesStart, skyCodesStart);
-
-  assert.match(rocketsBlock, /allow\s+create:[\s\S]*?request\.time\s*<\s*getSky\(skyId\)\.unlockAt/);
-  assert.match(wishesBlock, /allow\s+create:[\s\S]*?request\.time\s*<\s*getSky\(skyId\)\.unlockAt/);
+test("Persistent rate limiter hashes keys and fails closed without silent bypass", () => {
+  const rateLimitText = fs.readFileSync(path.join(rootDir, "src/lib/server/rateLimit.ts"), "utf8");
+  assert.match(rateLimitText, /createHash\("sha256"\)/);
+  assert.match(rateLimitText, /db\.runTransaction/);
+  assert.match(rateLimitText, /throw new RateLimitUnavailableError/);
+  assert.match(rateLimitText, /_rateLimits/);
 });
 
 test("Incremental rocket sync reads public metadata only and never queries private wishes", () => {
@@ -174,11 +184,9 @@ test("Incremental rocket sync reads public metadata only and never queries priva
   assert.match(fnBody, /"rockets"/);
   assert.ok(!fnBody.includes('"wishes"'), "Incremental sync must NEVER query private wishes");
   assert.match(fnBody, /where\("createdAt",\s*">"/);
-  assert.match(fnBody, /limit\(MAX_ROCKETS_PER_SKY\)/);
+  assert.match(fnBody, /limit\(240\)/);
+});
 
-  const submitStart = fnEnd;
-  const submitEnd = repoText.indexOf("export async function revealWish");
-  const submitBody = repoText.slice(submitStart, submitEnd);
-  assert.match(submitBody, /permission-denied/);
-  assert.match(submitBody, /WISHES_CLOSED_MESSAGE/);
+test("Firestore rules enforce default deny catch-all", () => {
+  assert.match(rulesText, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;\s*\}/);
 });

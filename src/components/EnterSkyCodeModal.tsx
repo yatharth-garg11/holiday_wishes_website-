@@ -59,8 +59,12 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
       }
       onClose();
       router.push(`/s/${skyId}`);
-    } catch {
-      setError("Could not look up that code right now. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not look up that code right now. Please try again."
+      );
       setChecking(false);
     }
   };

@@ -89,57 +89,26 @@ service cloud.firestore {
       // Website owner-only admin dashboard may list all skies.
       allow list: if isAdmin();
 
-      allow create: if isVerifiedNonAnonymousUser()
-        && skyId.size() >= 16
-        && skyId.size() <= 64
-        && request.resource.data.keys().hasOnly([
-          'ownerUid',
-          'name',
-          'shareCode',
-          'timeZone',
-          'unlockAt',
-          'year',
-          'active',
-          'createdAt'
-        ])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 60
-        && (
-          !('shareCode' in request.resource.data)
-          || (
-            request.resource.data.shareCode is string
-            && request.resource.data.shareCode.matches('^[0-9]{4}$')
-          )
-        )
-        && request.resource.data.timeZone is string
-        && request.resource.data.timeZone.size() >= 1
-        && request.resource.data.timeZone.size() <= 64
-        && request.resource.data.unlockAt is timestamp
-        && request.resource.data.unlockAt > request.time
-        && request.resource.data.year is int
-        && request.resource.data.active == true
-        && request.resource.data.createdAt == request.time;
+      // Sky creation and deletion occur exclusively server-side via Firebase Admin SDK
+      // so 4-digit code allocation and recursive subcollection cleanup are atomic.
+      allow create, delete: if false;
 
-      // Owner can rename or pause their sky, but can NEVER alter unlockAt,
-      // timeZone, year, shareCode, or ownerUid (prevents bypassing the midnight seal).
+      // Owner can rename their sky, but can NEVER alter unlockAt,
+      // timeZone, year, shareCode, active, or ownerUid.
       allow update: if isVerifiedOwner(resource.data.ownerUid)
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.unlockAt == resource.data.unlockAt
         && request.resource.data.timeZone == resource.data.timeZone
         && request.resource.data.year == resource.data.year
         && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.active == resource.data.active
         && (
           !('shareCode' in resource.data)
           || request.resource.data.shareCode == resource.data.shareCode
         )
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 60
-        && request.resource.data.active is bool;
-
-      allow delete: if isVerifiedOwner(resource.data.ownerUid);
+        && request.resource.data.name.size() <= 60;
 
       // ----------------------------------------------------------------
       // Rockets (PUBLIC visual firework data — strictly NO wish text)
@@ -147,32 +116,9 @@ service cloud.firestore {
       match /rockets/{rocketId} {
         allow get, list: if true;
 
-        allow create: if skyExists(skyId)
-          && getSky(skyId).active == true
-          && request.time < getSky(skyId).unlockAt
-          && rocketId.size() >= 8
-          && rocketId.size() <= 64
-          && request.resource.data.keys().hasOnly([
-            'nickname',
-            'color',
-            'shape',
-            'slotSeed',
-            'lit',
-            'litAt',
-            'reported',
-            'createdAt'
-          ])
-          && request.resource.data.nickname is string
-          && request.resource.data.nickname.size() >= 1
-          && request.resource.data.nickname.size() <= 30
-          && isValidColor(request.resource.data.color)
-          && isValidShape(request.resource.data.shape)
-          && request.resource.data.slotSeed is int
-          && request.resource.data.lit == false
-          && request.resource.data.litAt == null
-          && request.resource.data.reported == false
-          && request.resource.data.createdAt == request.time
-          && existsAfter(/databases/$(database)/documents/skies/$(skyId)/wishes/$(rocketId));
+        // Direct visitor creation disabled — all wishes must go through POST /api/wishes
+        // (enforces persistent rate limiting, honeypot, and server deadline checks).
+        allow create: if false;
 
         // Owner may flip `lit` only at/after midnight, or flag `reported`.
         allow update: if skyExists(skyId)
@@ -200,24 +146,8 @@ service cloud.firestore {
         allow get, list: if isVerifiedOwner(resource.data.ownerUid)
           && request.time >= resource.data.unlockAt;
 
-        // Visitors may seal a new wish before midnight with exact parent unlockAt.
-        allow create: if skyExists(skyId)
-          && getSky(skyId).active == true
-          && request.time < getSky(skyId).unlockAt
-          && rocketId.size() >= 8
-          && rocketId.size() <= 64
-          && request.resource.data.keys().hasOnly([
-            'message',
-            'ownerUid',
-            'unlockAt',
-            'createdAt'
-          ])
-          && request.resource.data.message is string
-          && request.resource.data.message.size() >= 1
-          && request.resource.data.message.size() <= 500
-          && request.resource.data.ownerUid == getSky(skyId).ownerUid
-          && request.resource.data.unlockAt == getSky(skyId).unlockAt
-          && request.resource.data.createdAt == request.time;
+        // Direct visitor creation disabled — all wishes must go through POST /api/wishes.
+        allow create: if false;
 
         // Wishes are immutable once sealed.
         allow update: if false;
@@ -228,33 +158,19 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // 4-digit Sky Share Codes (lookup only — no listing/enumeration)
+    // 4-digit Sky Share Codes (strictly server-side via Admin SDK APIs)
     // ------------------------------------------------------------------
     match /skyCodes/{code} {
-      // Anyone with an exact 4-digit code can resolve its skyId.
-      allow get: if code.matches('^[0-9]{4}$');
+      // Prevent direct enumeration, guessing, and unauthorized creation/deletion.
+      // Code resolution goes through rate-limited POST /api/sky-codes/resolve.
+      allow get, list, create, update, delete: if false;
+    }
 
-      // Prevent dumping/enumerating all active sky codes.
-      allow list: if false;
-
-      allow create: if isVerifiedNonAnonymousUser()
-        && code.matches('^[0-9]{4}$')
-        && !exists(/databases/$(database)/documents/skyCodes/$(code))
-        && request.resource.data.keys().hasOnly([
-          'skyId',
-          'ownerUid',
-          'createdAt'
-        ])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.skyId is string
-        && request.resource.data.skyId.size() >= 16
-        && request.resource.data.skyId.size() <= 64
-        && existsAfter(/databases/$(database)/documents/skies/$(request.resource.data.skyId))
-        && getAfter(/databases/$(database)/documents/skies/$(request.resource.data.skyId)).data.ownerUid == request.auth.uid
-        && request.resource.data.createdAt == request.time;
-
-      allow update: if false;
-      allow delete: if isVerifiedOwner(resource.data.ownerUid);
+    // ------------------------------------------------------------------
+    // Server-side persistent rate-limit counters (Admin SDK only)
+    // ------------------------------------------------------------------
+    match /_rateLimits/{docId} {
+      allow read, write: if false;
     }
 
     // ------------------------------------------------------------------

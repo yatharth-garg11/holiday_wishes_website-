@@ -22,7 +22,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { ShareBar } from "@/components/ShareBar";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
-import { upsertUserProfile } from "@/lib/adminRepository";
+import { clearAdminCache, upsertUserProfile } from "@/lib/adminRepository";
 import { needsEmailVerification } from "@/lib/auth";
 import { MAX_SKY_NAME_LENGTH } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
@@ -165,11 +165,13 @@ export default function DashboardPage() {
 
   const handleDeleteSky = async (sky: Sky) => {
     if (!window.confirm("Delete this sky and its 4-digit code? This cannot be undone.")) return;
+    setError(null);
     try {
-      await deleteSkyRecord(sky.id, sky.shareCode);
+      await deleteSkyRecord(sky.id);
+      clearAdminCache();
       setSkies((prev) => prev.filter((s) => s.id !== sky.id));
-    } catch {
-      setError("Could not delete sky. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete sky. Please try again.");
     }
   };
 
