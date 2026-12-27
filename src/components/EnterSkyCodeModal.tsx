@@ -163,18 +163,18 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
           }}
         />
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          disabled={checking}
-          className="absolute right-3.5 top-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#a855f7]/35 bg-[#120d36]/85 text-[#dce0f5] transition hover:border-[#38bdf8]/70 hover:bg-[#1f1754] hover:text-white active:scale-95"
-          aria-label="Close code dialog"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {/* Close button in normal flex flow so nothing can ever overlap it */}
+        <div className="relative z-20 -mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={checking}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#a855f7]/40 bg-[#171142] text-[#f4f2ff] transition hover:border-[#38bdf8]/80 hover:bg-[#231963] active:scale-95"
+            aria-label="Close code dialog"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
         <div className="relative z-10 flex flex-col items-center text-center">
           <div className="animate-glow-pulse flex h-12 w-12 items-center justify-center rounded-2xl border border-[#a855f7]/45 bg-gradient-to-br from-[#a855f7]/25 to-[#38bdf8]/20 text-[#bae6fd]">

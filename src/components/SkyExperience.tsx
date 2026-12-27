@@ -334,8 +334,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop festiveGlow={isUnlocked} />
 
-      {/* Full-screen firework burst canvas (floats visually above dimmed backdrop when replaying a wish; pointer-events-none always) */}
-      <div className={`bg-layer-fixed ${selectedRocket ? "z-[55]" : "z-20"}`}>
+      {/* Full-screen firework burst canvas */}
+      <div className="bg-layer-fixed z-20">
         <FireworkCanvas ref={canvasRef} />
       </div>
 
@@ -731,15 +731,6 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         onClose={() => {
           setSelectedRocket(null);
           setRevealedWish(null);
-        }}
-        onReplayBurst={(rocket) => {
-          canvasRef.current?.launchBurst({
-            x: 0.22 + Math.random() * 0.56,
-            y: 0.14 + Math.random() * 0.14,
-            color: rocket.color,
-            shape: rocket.shape,
-            scale: 1.0,
-          });
         }}
         onDelete={(rocket) => setDeleteTarget(rocket)}
         onReport={(rocket) => setReportTarget(rocket)}

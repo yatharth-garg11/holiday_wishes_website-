@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Flag, Sparkles, Trash2, X } from "lucide-react";
 import { COLOR_MAP, FIREWORK_SHAPES } from "@/lib/constants";
 import { formatRelativeTime } from "@/lib/time";
 import type { Rocket, Wish } from "@/lib/types";
+import { FireworkCanvas, type FireworkCanvasHandle } from "./FireworkCanvas";
 import { ShapeIcon } from "./RocketArtwork";
 
 interface WishRevealModalProps {
@@ -14,7 +15,7 @@ interface WishRevealModalProps {
   error?: string | null;
   isOwner: boolean;
   onClose: () => void;
-  onReplayBurst: (rocket: Rocket) => void;
+  onReplayBurst?: (rocket: Rocket) => void;
   onDelete: (rocket: Rocket) => void;
   onReport: (rocket: Rocket) => void;
 }
@@ -30,7 +31,8 @@ export function WishRevealModal({
   onDelete,
   onReport,
 }: WishRevealModalProps) {
-  const [burstKey, setBurstKey] = useState(0);
+  const stageRef = useRef<FireworkCanvasHandle | null>(null);
+  const [replayFlash, setReplayFlash] = useState(0);
 
   useEffect(() => {
     if (!rocket) return;
@@ -46,19 +48,44 @@ export function WishRevealModal({
     };
   }, [rocket, onClose]);
 
+  // Auto-burst the sender's customized firework right inside the card stage when opened.
+  useEffect(() => {
+    if (!rocket) return;
+    const id = window.setTimeout(() => {
+      stageRef.current?.clear();
+      stageRef.current?.launchBurst({
+        x: 0.5,
+        y: 0.48,
+        color: rocket.color,
+        shape: rocket.shape,
+        scale: 0.92,
+      });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [rocket]);
+
   if (!rocket) return null;
 
   const palette = COLOR_MAP[rocket.color];
   const shapeLabel = FIREWORK_SHAPES.find((s) => s.id === rocket.shape)?.label ?? "Burst";
 
   const handleReplay = () => {
-    setBurstKey((k) => k + 1);
-    onReplayBurst(rocket);
+    setReplayFlash((k) => k + 1);
+    const rx = 0.36 + Math.random() * 0.28;
+    const ry = 0.34 + Math.random() * 0.28;
+    stageRef.current?.launchBurst({
+      x: rx,
+      y: ry,
+      color: rocket.color,
+      shape: rocket.shape,
+      scale: 0.96,
+    });
+    onReplayBurst?.(rocket);
   };
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#02010a]/72 p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#02010a]/78 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-title"
@@ -67,61 +94,72 @@ export function WishRevealModal({
       }}
     >
       <div
-        className="animate-sheet-up glass-panel relative max-h-[90dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-3xl border-[#a855f7]/35 p-6 sm:p-7"
+        className="animate-sheet-up glass-panel relative max-h-[90dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-3xl border-[#a855f7]/35 p-5 sm:p-6"
         style={{
-          boxShadow: `0 26px 70px rgba(0,0,0,0.72), 0 0 42px ${palette.glow.replace(/[\d.]+\)$/, "0.24)")}`,
+          boxShadow: `0 26px 70px rgba(0,0,0,0.72), 0 0 38px ${palette.glow.replace(/[\d.]+\)$/, "0.22)")}`,
         }}
       >
-        {/* Lightweight zero-blur radial top ambient glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-52 w-80 -translate-x-1/2 rounded-full opacity-45"
-          style={{
-            background: `radial-gradient(ellipse at center, ${palette.primary} 0%, transparent 72%)`,
-          }}
-        />
-
-        {/* Close button strictly above all sibling layers with comfortable mobile touch target */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          className="absolute right-3.5 top-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#a855f7]/35 bg-[#120d36]/85 text-[#dce0f5] transition hover:border-[#38bdf8]/70 hover:bg-[#1f1754] hover:text-white active:scale-95"
-          aria-label="Close wish"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Emblem & sender */}
-        <div className="relative z-10 flex flex-col items-center text-center">
-          <div className="relative mb-3.5 flex h-16 w-16 items-center justify-center">
-            {burstKey > 0 && (
-              <span
-                key={burstKey}
-                aria-hidden="true"
-                className="animate-emblem-burst pointer-events-none absolute inset-0 rounded-full border-2"
-                style={{ borderColor: palette.secondary }}
-              />
-            )}
-            <div
-              className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-[#08051e]/90"
-              style={{ boxShadow: `0 0 24px ${palette.glow}` }}
-            >
-              <ShapeIcon
-                shape={rocket.shape}
-                color={palette.primary}
-                accent={palette.secondary}
-                className="h-10 w-10"
-              />
+        {/* Dedicated top header row in normal flex flow so the close X can NEVER be overlapped */}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+              {replayFlash > 0 && (
+                <span
+                  key={replayFlash}
+                  aria-hidden="true"
+                  className="animate-emblem-burst pointer-events-none absolute inset-0 rounded-full border-2"
+                  style={{ borderColor: palette.secondary }}
+                />
+              )}
+              <div
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#08051e]/90"
+                style={{ boxShadow: `0 0 14px ${palette.glow}` }}
+              >
+                <ShapeIcon
+                  shape={rocket.shape}
+                  color={palette.primary}
+                  accent={palette.secondary}
+                  className="h-5 w-5"
+                />
+              </div>
             </div>
+            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc] sm:text-[11px]">
+              {palette.label} · {shapeLabel}
+            </p>
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7dd3fc]">
-            {palette.label} · {shapeLabel}
-          </p>
-          <h3 id="reveal-title" className="mt-1 font-display text-2xl font-semibold text-[#f8f6ff]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#a855f7]/40 bg-[#171142] text-[#f4f2ff] transition hover:border-[#38bdf8]/80 hover:bg-[#231963] active:scale-95"
+            aria-label="Close wish"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Dedicated Live Firework Viewing Stage inside the card — always 100% visible */}
+        <div
+          className="relative h-36 w-full overflow-hidden rounded-2xl border border-[#a855f7]/30 bg-[#040718] sm:h-40"
+          style={{
+            background:
+              "linear-gradient(180deg, #030616 0%, #091334 62%, #111842 100%)",
+          }}
+        >
+          {/* Soft color-matched ambient glow behind the burst */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-35"
+            style={{
+              background: `radial-gradient(ellipse 60% 55% at 50% 50%, ${palette.primary} 0%, transparent 72%)`,
+            }}
+          />
+          <FireworkCanvas ref={stageRef} className="relative z-10 h-full w-full" />
+        </div>
+
+        {/* Sender title */}
+        <div className="mt-4 text-center">
+          <h3 id="reveal-title" className="font-display text-2xl font-semibold text-[#f8f6ff]">
             From {rocket.nickname}
           </h3>
           <p className="mt-0.5 text-[11px] text-[#969bc2]">
@@ -130,9 +168,9 @@ export function WishRevealModal({
         </div>
 
         {/* Wish content */}
-        <div className="relative z-10 mt-5 rounded-2xl border border-[#a855f7]/25 bg-[#060417]/82 p-4 sm:p-5">
+        <div className="mt-4 rounded-2xl border border-[#a855f7]/25 bg-[#060417]/82 p-4 sm:p-5">
           {loading ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-xs text-[#b8bce0]">
+            <div className="flex flex-col items-center gap-2 py-5 text-xs text-[#b8bce0]">
               <Sparkles className="h-5 w-5 animate-pulse text-[#38bdf8]" />
               <span>Unsealing midnight wish…</span>
             </div>
@@ -146,18 +184,18 @@ export function WishRevealModal({
         </div>
 
         {/* Actions */}
-        <div className="relative z-10 mt-5 flex flex-col gap-2.5">
+        <div className="mt-4 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={handleReplay}
-            className="btn-electric flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold tracking-wide sm:text-sm"
+            className="btn-electric flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold tracking-wide"
           >
             <Sparkles className="h-4 w-4" />
             Burst Firework Again
           </button>
 
           {isOwner && (
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onReport(rocket)}
