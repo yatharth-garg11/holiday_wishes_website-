@@ -148,6 +148,63 @@ export interface AdminWishRecord {
   createdAtMs: number;
 }
 
+export interface AdminSummaryStats {
+  totalUsers: number;
+  totalSkies: number;
+  totalWishes: number;
+  reportedCount: number;
+  usersToday: number;
+  skiesToday: number;
+  wishesToday: number;
+  fetchedAtMs: number;
+  fromCache: boolean;
+  warnings: string[];
+}
+
+export interface AdminSkyRecord {
+  id: string;
+  name: string;
+  ownerUid: string;
+  ownerName: string;
+  ownerEmail?: string;
+  shareCode?: string;
+  wishCount: number | null;
+  createdAtMs: number;
+}
+
+export interface AdminModerationRecord {
+  id: string;
+  skyId: string;
+  skyName: string;
+  skyDeleted: boolean;
+  shareCode?: string;
+  senderNickname: string;
+  recipientUid: string;
+  recipientName: string;
+  recipientEmail?: string;
+  color: FireworkColor;
+  reported: boolean;
+  lit: boolean;
+  createdAtMs: number;
+  /** Loaded ONLY on-demand when admin explicitly reveals a message. */
+  message?: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  hasMore: boolean;
+  fetchedAtMs: number;
+  fromCache: boolean;
+  warning?: string;
+}
+
+export interface AdminAnalyticsData {
+  dailyMetrics: DailyMetricPoint[];
+  fetchedAtMs: number;
+  fromCache: boolean;
+  warnings: string[];
+}
+
 export interface AdminDashboardData {
   totalUsers: number;
   totalSkies: number;

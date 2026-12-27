@@ -3,28 +3,105 @@ import {
   collection,
   collectionGroup,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
+  where,
   writeBatch,
+  type DocumentData,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./firebase/client";
 import { isFirebaseConfigured } from "./firebase/config";
 import type {
   ActivityEvent,
-  AdminDashboardData,
-  AdminWishRecord,
+  ActivityType,
+  AdminAnalyticsData,
+  AdminModerationRecord,
+  AdminSkyRecord,
+  AdminSummaryStats,
   DailyMetricPoint,
   FireworkColor,
-  TopSkySummary,
+  PagedResult,
   UserProfile,
 } from "./types";
 
+export const ADMIN_PAGE_SIZE = 25;
+export const ADMIN_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const IST_TIMEZONE = "Asia/Kolkata";
-const DAYS_WINDOW = 14;
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // IST has no DST
+const ANALYTICS_DAYS = 14;
+
+interface CacheEntry<T> {
+  data: T;
+  fetchedAtMs: number;
+}
+
+interface PagedCache<T> {
+  items: T[];
+  cursor: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+  fetchedAtMs: number;
+  warning?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Module-level 5-minute in-memory cache + in-flight request deduplication
+// ---------------------------------------------------------------------------
+let summaryCache: CacheEntry<Omit<AdminSummaryStats, "fromCache">> | null = null;
+let analyticsCache: CacheEntry<Omit<AdminAnalyticsData, "fromCache">> | null = null;
+let usersPageCache: PagedCache<UserProfile & { skyCount: number | null }> | null = null;
+let skiesPageCache: PagedCache<AdminSkyRecord> | null = null;
+const moderationPageCache = new Map<"all" | "reported", PagedCache<AdminModerationRecord>>();
+
+const adminCheckCache = new Map<string, boolean>();
+const userLookupCache = new Map<string, CacheEntry<UserProfile | null>>();
+const skyLookupCache = new Map<
+  string,
+  CacheEntry<{ id: string; name: string; ownerUid: string; shareCode?: string } | null>
+>();
+const wishMessageCache = new Map<string, CacheEntry<string>>();
+const inFlight = new Map<string, Promise<unknown>>();
+const syncedProfilesInSession = new Set<string>();
+
+function isFresh(fetchedAtMs: number): boolean {
+  return Date.now() - fetchedAtMs < ADMIN_CACHE_TTL_MS;
+}
+
+function dedupe<T>(key: string, factory: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = factory().finally(() => {
+    inFlight.delete(key);
+  });
+  inFlight.set(key, promise);
+  return promise;
+}
+
+/**
+ * Clears all cached admin data (call on sign-out or account switch).
+ */
+export function clearAdminCache(): void {
+  summaryCache = null;
+  analyticsCache = null;
+  usersPageCache = null;
+  skiesPageCache = null;
+  moderationPageCache.clear();
+  adminCheckCache.clear();
+  userLookupCache.clear();
+  skyLookupCache.clear();
+  wishMessageCache.clear();
+  inFlight.clear();
+}
 
 function tsToMs(value: unknown, fallback = 0): number {
   if (value instanceof Timestamp) return value.toMillis();
@@ -35,99 +112,634 @@ function tsToMs(value: unknown, fallback = 0): number {
   return fallback;
 }
 
-function getIstDateKey(ms: number): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: IST_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return formatter.format(new Date(ms));
-}
-
-function getIstShortLabel(ms: number): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: IST_TIMEZONE,
-    month: "short",
-    day: "numeric",
-  }).format(new Date(ms));
-}
-
-function buildEmptyDailyWindow(days: number, nowMs: number): DailyMetricPoint[] {
-  const points: DailyMetricPoint[] = [];
-  for (let i = days - 1; i >= 0; i -= 1) {
-    const ms = nowMs - i * 86_400_000;
-    points.push({
-      dateKey: getIstDateKey(ms),
-      label: getIstShortLabel(ms),
-      registrations: 0,
-      skies: 0,
-      wishes: 0,
-    });
-  }
-  return points;
-}
-
 function shortUid(uid: string): string {
   if (!uid) return "Unknown user";
   return `UID ${uid.slice(0, 8)}…`;
 }
 
 /**
- * Records or refreshes a signed-in Google user's profile in /users/{uid}.
- * Fails silently if Firestore rules aren't deployed yet so sign-in is never blocked.
+ * Computes exact UTC start/end timestamps for the IST calendar day containing `refMs`.
  */
+function getIstDayBounds(refMs: number): {
+  startMs: number;
+  endMs: number;
+  dateKey: string;
+  label: string;
+} {
+  const shifted = new Date(refMs + IST_OFFSET_MS);
+  const y = shifted.getUTCFullYear();
+  const m = shifted.getUTCMonth();
+  const d = shifted.getUTCDate();
+  const startMs = Date.UTC(y, m, d, 0, 0, 0, 0) - IST_OFFSET_MS;
+  const endMs = startMs + 86_400_000;
+  const dateKey = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const label = new Intl.DateTimeFormat("en-IN", {
+    timeZone: IST_TIMEZONE,
+    month: "short",
+    day: "numeric",
+  }).format(new Date(refMs));
+  return { startMs, endMs, dateKey, label };
+}
+
+// ---------------------------------------------------------------------------
+// Auth & User Profile Tracking
+// ---------------------------------------------------------------------------
 export async function upsertUserProfile(user: User): Promise<void> {
-  if (!isFirebaseConfigured()) return;
+  if (!isFirebaseConfigured() || syncedProfilesInSession.has(user.uid)) return;
   const services = getFirebaseServices();
   if (!services) return;
 
-  const userRef = doc(services.db, "users", user.uid);
-  const email = (user.email ?? "").slice(0, 254);
-  const displayName = (user.displayName ?? "Midnight User").slice(0, 120);
-  const photoURL = (user.photoURL ?? "").slice(0, 500);
+  syncedProfilesInSession.add(user.uid);
+  try {
+    const userRef = doc(services.db, "users", user.uid);
+    const email = (user.email ?? "").slice(0, 254);
+    const displayName = (user.displayName ?? "Midnight User").slice(0, 120);
+    const photoURL = (user.photoURL ?? "").slice(0, 500);
 
-  const existing = await getDoc(userRef);
-  if (existing.exists()) {
-    await updateDoc(userRef, {
-      email,
-      displayName,
-      photoURL,
-      lastLoginAt: serverTimestamp(),
+    const existing = await getDoc(userRef);
+    if (existing.exists()) {
+      await updateDoc(userRef, {
+        email,
+        displayName,
+        photoURL,
+        lastLoginAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(userRef, {
+        uid: user.uid,
+        email,
+        displayName,
+        photoURL,
+        createdAt: serverTimestamp(),
+        lastLoginAt: serverTimestamp(),
+      });
+    }
+    userLookupCache.set(user.uid, {
+      data: {
+        uid: user.uid,
+        email,
+        displayName,
+        photoURL,
+        createdAtMs: existing.exists()
+          ? tsToMs(existing.data()?.createdAt, Date.now())
+          : Date.now(),
+        lastLoginAtMs: Date.now(),
+      },
+      fetchedAtMs: Date.now(),
     });
-    return;
+  } catch (err) {
+    syncedProfilesInSession.delete(user.uid);
+    throw err;
+  }
+}
+
+export async function checkIsAdmin(uid: string): Promise<boolean> {
+  if (!isFirebaseConfigured() || !uid) return false;
+  if (adminCheckCache.has(uid)) {
+    return adminCheckCache.get(uid) ?? false;
+  }
+  return dedupe(`isAdmin:${uid}`, async () => {
+    const services = getFirebaseServices();
+    if (!services) return false;
+    try {
+      const snap = await getDoc(doc(services.db, "admins", uid));
+      const allowed = snap.exists();
+      adminCheckCache.set(uid, allowed);
+      return allowed;
+    } catch {
+      return false;
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Cached single-doc resolvers (prevent duplicate getDoc reads across rows)
+// ---------------------------------------------------------------------------
+async function resolveUsersBatch(uids: string[]): Promise<Map<string, UserProfile | null>> {
+  const unique = Array.from(new Set(uids.filter(Boolean)));
+  const result = new Map<string, UserProfile | null>();
+  const toFetch: string[] = [];
+
+  for (const uid of unique) {
+    const cached = userLookupCache.get(uid);
+    if (cached && isFresh(cached.fetchedAtMs)) {
+      result.set(uid, cached.data);
+    } else {
+      toFetch.push(uid);
+    }
   }
 
-  await setDoc(userRef, {
-    uid: user.uid,
-    email,
-    displayName,
-    photoURL,
-    createdAt: serverTimestamp(),
-    lastLoginAt: serverTimestamp(),
+  const services = getFirebaseServices();
+  if (services && toFetch.length > 0) {
+    await Promise.allSettled(
+      toFetch.map(async (uid) => {
+        const snap = await getDoc(doc(services.db, "users", uid));
+        const profile: UserProfile | null = snap.exists()
+          ? {
+              uid: String(snap.data().uid ?? snap.id),
+              email: String(snap.data().email ?? ""),
+              displayName: String(snap.data().displayName ?? "Unnamed User"),
+              photoURL: String(snap.data().photoURL ?? ""),
+              createdAtMs: tsToMs(snap.data().createdAt, 0),
+              lastLoginAtMs: tsToMs(snap.data().lastLoginAt, 0),
+            }
+          : null;
+        userLookupCache.set(uid, { data: profile, fetchedAtMs: Date.now() });
+        result.set(uid, profile);
+      })
+    );
+  }
+
+  for (const uid of unique) {
+    if (!result.has(uid)) {
+      result.set(uid, null);
+    }
+  }
+  return result;
+}
+
+async function resolveSkiesBatch(
+  skyIds: string[]
+): Promise<Map<string, { id: string; name: string; ownerUid: string; shareCode?: string } | null>> {
+  const unique = Array.from(new Set(skyIds.filter(Boolean)));
+  const result = new Map<
+    string,
+    { id: string; name: string; ownerUid: string; shareCode?: string } | null
+  >();
+  const toFetch: string[] = [];
+
+  for (const skyId of unique) {
+    const cached = skyLookupCache.get(skyId);
+    if (cached && isFresh(cached.fetchedAtMs)) {
+      result.set(skyId, cached.data);
+    } else {
+      toFetch.push(skyId);
+    }
+  }
+
+  const services = getFirebaseServices();
+  if (services && toFetch.length > 0) {
+    await Promise.allSettled(
+      toFetch.map(async (skyId) => {
+        const snap = await getDoc(doc(services.db, "skies", skyId));
+        const sky = snap.exists()
+          ? {
+              id: snap.id,
+              name: String(snap.data().name ?? "Untitled Sky"),
+              ownerUid: String(snap.data().ownerUid ?? ""),
+              shareCode:
+                typeof snap.data().shareCode === "string"
+                  ? snap.data().shareCode
+                  : undefined,
+            }
+          : null;
+        skyLookupCache.set(skyId, { data: sky, fetchedAtMs: Date.now() });
+        result.set(skyId, sky);
+      })
+    );
+  }
+
+  for (const skyId of unique) {
+    if (!result.has(skyId)) {
+      result.set(skyId, null);
+    }
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Summary KPIs via getCountFromServer() (~7 aggregate reads total!)
+// ---------------------------------------------------------------------------
+export async function fetchAdminSummary(options?: {
+  force?: boolean;
+}): Promise<AdminSummaryStats> {
+  const force = options?.force === true;
+  if (!force && summaryCache && isFresh(summaryCache.fetchedAtMs)) {
+    return { ...summaryCache.data, fromCache: true };
+  }
+
+  return dedupe("summary", async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const nowMs = Date.now();
+    const { startMs, endMs } = getIstDayBounds(nowMs);
+    const startTs = Timestamp.fromMillis(startMs);
+    const endTs = Timestamp.fromMillis(endMs);
+    const warnings: string[] = [];
+
+    const usersCol = collection(services.db, "users");
+    const skiesCol = collection(services.db, "skies");
+    const rocketsGroup = collectionGroup(services.db, "rockets");
+
+    const [
+      totalUsersRes,
+      totalSkiesRes,
+      totalWishesRes,
+      reportedRes,
+      usersTodayRes,
+      skiesTodayRes,
+      wishesTodayRes,
+    ] = await Promise.allSettled([
+      getCountFromServer(usersCol),
+      getCountFromServer(skiesCol),
+      getCountFromServer(rocketsGroup),
+      getCountFromServer(query(rocketsGroup, where("reported", "==", true))),
+      getCountFromServer(query(usersCol, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+      getCountFromServer(query(skiesCol, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+      getCountFromServer(query(rocketsGroup, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+    ]);
+
+    if (totalUsersRes.status === "rejected") {
+      warnings.push("Could not aggregate /users count. Ensure updated firestore.rules are published.");
+    }
+    if (totalSkiesRes.status === "rejected") {
+      warnings.push("Could not aggregate /skies count. Ensure your UID is in /admins.");
+    }
+    if (totalWishesRes.status === "rejected") {
+      warnings.push("Could not aggregate wishes count. Deploy firestore.rules & firestore.indexes.json.");
+    }
+
+    const payload: Omit<AdminSummaryStats, "fromCache"> = {
+      totalUsers: totalUsersRes.status === "fulfilled" ? totalUsersRes.value.data().count : 0,
+      totalSkies: totalSkiesRes.status === "fulfilled" ? totalSkiesRes.value.data().count : 0,
+      totalWishes: totalWishesRes.status === "fulfilled" ? totalWishesRes.value.data().count : 0,
+      reportedCount: reportedRes.status === "fulfilled" ? reportedRes.value.data().count : 0,
+      usersToday: usersTodayRes.status === "fulfilled" ? usersTodayRes.value.data().count : 0,
+      skiesToday: skiesTodayRes.status === "fulfilled" ? skiesTodayRes.value.data().count : 0,
+      wishesToday: wishesTodayRes.status === "fulfilled" ? wishesTodayRes.value.data().count : 0,
+      fetchedAtMs: nowMs,
+      warnings,
+    };
+
+    summaryCache = { data: payload, fetchedAtMs: nowMs };
+    return { ...payload, fromCache: false };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 2. Date-filtered 14-day Analytics via getCountFromServer() (lazy-loaded!)
+// ---------------------------------------------------------------------------
+export async function fetchAdminAnalytics(options?: {
+  force?: boolean;
+}): Promise<AdminAnalyticsData> {
+  const force = options?.force === true;
+  if (!force && analyticsCache && isFresh(analyticsCache.fetchedAtMs)) {
+    return { ...analyticsCache.data, fromCache: true };
+  }
+
+  return dedupe("analytics", async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const nowMs = Date.now();
+    const usersCol = collection(services.db, "users");
+    const skiesCol = collection(services.db, "skies");
+    const rocketsGroup = collectionGroup(services.db, "rockets");
+    const warnings: string[] = [];
+
+    const dayBounds = Array.from({ length: ANALYTICS_DAYS }, (_, idx) =>
+      getIstDayBounds(nowMs - (ANALYTICS_DAYS - 1 - idx) * 86_400_000)
+    );
+
+    let failedCount = 0;
+    const dailyMetrics: DailyMetricPoint[] = await Promise.all(
+      dayBounds.map(async (day) => {
+        const startTs = Timestamp.fromMillis(day.startMs);
+        const endTs = Timestamp.fromMillis(day.endMs);
+        const [uRes, sRes, wRes] = await Promise.allSettled([
+          getCountFromServer(query(usersCol, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+          getCountFromServer(query(skiesCol, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+          getCountFromServer(query(rocketsGroup, where("createdAt", ">=", startTs), where("createdAt", "<", endTs))),
+        ]);
+        if (uRes.status === "rejected" || sRes.status === "rejected" || wRes.status === "rejected") {
+          failedCount += 1;
+        }
+        return {
+          dateKey: day.dateKey,
+          label: day.label,
+          registrations: uRes.status === "fulfilled" ? uRes.value.data().count : 0,
+          skies: sRes.status === "fulfilled" ? sRes.value.data().count : 0,
+          wishes: wRes.status === "fulfilled" ? wRes.value.data().count : 0,
+        };
+      })
+    );
+
+    if (failedCount > 0) {
+      warnings.push(
+        "Some daily count queries failed. Ensure firestore.rules and firestore.indexes.json are deployed."
+      );
+    }
+
+    const payload: Omit<AdminAnalyticsData, "fromCache"> = {
+      dailyMetrics,
+      fetchedAtMs: nowMs,
+      warnings,
+    };
+    analyticsCache = { data: payload, fetchedAtMs: nowMs };
+    return { ...payload, fromCache: false };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 3. Cursor-paginated Registered Users (25 records per page)
+// ---------------------------------------------------------------------------
+export async function fetchUsersPage(options?: {
+  loadMore?: boolean;
+  force?: boolean;
+}): Promise<PagedResult<UserProfile & { skyCount: number | null }>> {
+  const loadMore = options?.loadMore === true;
+  const force = options?.force === true;
+
+  if (!loadMore && !force && usersPageCache && isFresh(usersPageCache.fetchedAtMs)) {
+    return {
+      items: usersPageCache.items,
+      hasMore: usersPageCache.hasMore,
+      fetchedAtMs: usersPageCache.fetchedAtMs,
+      fromCache: true,
+      warning: usersPageCache.warning,
+    };
+  }
+
+  return dedupe(`usersPage:${loadMore ? "more" : "first"}`, async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const constraints: QueryConstraint[] = [
+      orderBy("createdAt", "desc"),
+      limit(ADMIN_PAGE_SIZE),
+    ];
+    if (loadMore && usersPageCache?.cursor) {
+      constraints.push(startAfter(usersPageCache.cursor));
+    }
+
+    const snap = await getDocs(query(collection(services.db, "users"), ...constraints));
+    const nowMs = Date.now();
+
+    const pageProfiles: UserProfile[] = snap.docs.map((d) => {
+      const data = d.data();
+      const profile: UserProfile = {
+        uid: String(data.uid ?? d.id),
+        email: String(data.email ?? ""),
+        displayName: String(data.displayName ?? "Unnamed User"),
+        photoURL: String(data.photoURL ?? ""),
+        createdAtMs: tsToMs(data.createdAt, 0),
+        lastLoginAtMs: tsToMs(data.lastLoginAt, 0),
+      };
+      userLookupCache.set(profile.uid, { data: profile, fetchedAtMs: nowMs });
+      return profile;
+    });
+
+    // Aggregate sky count per loaded user (1 tiny count read each, never downloads skies)
+    const skyCounts = await Promise.allSettled(
+      pageProfiles.map((u) =>
+        getCountFromServer(query(collection(services.db, "skies"), where("ownerUid", "==", u.uid)))
+      )
+    );
+
+    const nextRows = pageProfiles.map((u, idx) => ({
+      ...u,
+      skyCount:
+        skyCounts[idx].status === "fulfilled" ? skyCounts[idx].value.data().count : null,
+    }));
+
+    const merged = loadMore && usersPageCache ? [...usersPageCache.items, ...nextRows] : nextRows;
+    const cursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    const hasMore = snap.docs.length === ADMIN_PAGE_SIZE;
+
+    usersPageCache = { items: merged, cursor, hasMore, fetchedAtMs: nowMs };
+    return { items: merged, hasMore, fetchedAtMs: nowMs, fromCache: false };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 4. Cursor-paginated Skies & Creators (25 records per page)
+// ---------------------------------------------------------------------------
+export async function fetchSkiesPage(options?: {
+  loadMore?: boolean;
+  force?: boolean;
+}): Promise<PagedResult<AdminSkyRecord>> {
+  const loadMore = options?.loadMore === true;
+  const force = options?.force === true;
+
+  if (!loadMore && !force && skiesPageCache && isFresh(skiesPageCache.fetchedAtMs)) {
+    return {
+      items: skiesPageCache.items,
+      hasMore: skiesPageCache.hasMore,
+      fetchedAtMs: skiesPageCache.fetchedAtMs,
+      fromCache: true,
+      warning: skiesPageCache.warning,
+    };
+  }
+
+  return dedupe(`skiesPage:${loadMore ? "more" : "first"}`, async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const constraints: QueryConstraint[] = [
+      orderBy("createdAt", "desc"),
+      limit(ADMIN_PAGE_SIZE),
+    ];
+    if (loadMore && skiesPageCache?.cursor) {
+      constraints.push(startAfter(skiesPageCache.cursor));
+    }
+
+    const snap = await getDocs(query(collection(services.db, "skies"), ...constraints));
+    const nowMs = Date.now();
+
+    const rawSkies = snap.docs.map((d) => {
+      const data = d.data();
+      const s = {
+        id: d.id,
+        name: String(data.name ?? "Untitled Sky"),
+        ownerUid: String(data.ownerUid ?? ""),
+        shareCode: typeof data.shareCode === "string" ? data.shareCode : undefined,
+        createdAtMs: tsToMs(data.createdAt, 0),
+      };
+      skyLookupCache.set(s.id, {
+        data: { id: s.id, name: s.name, ownerUid: s.ownerUid, shareCode: s.shareCode },
+        fetchedAtMs: nowMs,
+      });
+      return s;
+    });
+
+    const [ownersMap, wishCounts] = await Promise.all([
+      resolveUsersBatch(rawSkies.map((s) => s.ownerUid)),
+      Promise.allSettled(
+        rawSkies.map((s) =>
+          getCountFromServer(collection(services.db, "skies", s.id, "rockets"))
+        )
+      ),
+    ]);
+
+    const nextRows: AdminSkyRecord[] = rawSkies.map((s, idx) => {
+      const owner = ownersMap.get(s.ownerUid);
+      return {
+        ...s,
+        ownerName: owner?.displayName || owner?.email || shortUid(s.ownerUid),
+        ownerEmail: owner?.email || undefined,
+        wishCount:
+          wishCounts[idx].status === "fulfilled" ? wishCounts[idx].value.data().count : null,
+      };
+    });
+
+    const merged = loadMore && skiesPageCache ? [...skiesPageCache.items, ...nextRows] : nextRows;
+    const cursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    const hasMore = snap.docs.length === ADMIN_PAGE_SIZE;
+
+    skiesPageCache = { items: merged, cursor, hasMore, fetchedAtMs: nowMs };
+    return { items: merged, hasMore, fetchedAtMs: nowMs, fromCache: false };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 5. Cursor-paginated Wishes Moderation (public /rockets metadata ONLY first!)
+//    Server-side `reported == true` filter; private /wishes fetched ON DEMAND.
+// ---------------------------------------------------------------------------
+export async function fetchModerationPage(options?: {
+  reportedOnly?: boolean;
+  loadMore?: boolean;
+  force?: boolean;
+}): Promise<PagedResult<AdminModerationRecord>> {
+  const reportedOnly = options?.reportedOnly === true;
+  const loadMore = options?.loadMore === true;
+  const force = options?.force === true;
+  const cacheKey: "all" | "reported" = reportedOnly ? "reported" : "all";
+  const existingCache = moderationPageCache.get(cacheKey);
+
+  if (!loadMore && !force && existingCache && isFresh(existingCache.fetchedAtMs)) {
+    return {
+      items: existingCache.items,
+      hasMore: existingCache.hasMore,
+      fetchedAtMs: existingCache.fetchedAtMs,
+      fromCache: true,
+      warning: existingCache.warning,
+    };
+  }
+
+  return dedupe(`modPage:${cacheKey}:${loadMore ? "more" : "first"}`, async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const constraints: QueryConstraint[] = [];
+    if (reportedOnly) {
+      constraints.push(where("reported", "==", true));
+    }
+    constraints.push(orderBy("createdAt", "desc"), limit(ADMIN_PAGE_SIZE));
+    if (loadMore && existingCache?.cursor) {
+      constraints.push(startAfter(existingCache.cursor));
+    }
+
+    const snap = await getDocs(query(collectionGroup(services.db, "rockets"), ...constraints));
+    const nowMs = Date.now();
+
+    const rawRockets = snap.docs.map((d) => {
+      const data = d.data();
+      const skyId = d.ref.parent.parent?.id ?? "";
+      return {
+        id: d.id,
+        skyId,
+        nickname: String(data.nickname ?? "Friend"),
+        color: (data.color as FireworkColor) ?? "violet",
+        reported: Boolean(data.reported),
+        lit: Boolean(data.lit),
+        createdAtMs: tsToMs(data.createdAt, 0),
+      };
+    });
+
+    const skiesMap = await resolveSkiesBatch(rawRockets.map((r) => r.skyId));
+    const ownerUids = Array.from(skiesMap.values())
+      .map((s) => s?.ownerUid ?? "")
+      .filter(Boolean);
+    const ownersMap = await resolveUsersBatch(ownerUids);
+
+    const nextRows: AdminModerationRecord[] = rawRockets.map((r) => {
+      const sky = skiesMap.get(r.skyId);
+      const recipientUid = sky?.ownerUid ?? "";
+      const owner = recipientUid ? ownersMap.get(recipientUid) : null;
+      const msgCache = wishMessageCache.get(`${r.skyId}::${r.id}`);
+      const cachedMessage = msgCache && isFresh(msgCache.fetchedAtMs) ? msgCache.data : undefined;
+
+      return {
+        id: r.id,
+        skyId: r.skyId,
+        skyName: sky?.name ?? (r.skyId ? `Deleted sky (${r.skyId.slice(0, 8)}…)` : "Unknown sky"),
+        skyDeleted: !sky,
+        shareCode: sky?.shareCode,
+        senderNickname: r.nickname,
+        recipientUid,
+        recipientName: owner?.displayName || owner?.email || shortUid(recipientUid),
+        recipientEmail: owner?.email || undefined,
+        color: r.color,
+        reported: r.reported,
+        lit: r.lit,
+        createdAtMs: r.createdAtMs,
+        message: cachedMessage,
+      };
+    });
+
+    const merged = loadMore && existingCache ? [...existingCache.items, ...nextRows] : nextRows;
+    const cursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    const hasMore = snap.docs.length === ADMIN_PAGE_SIZE;
+
+    moderationPageCache.set(cacheKey, {
+      items: merged,
+      cursor,
+      hasMore,
+      fetchedAtMs: nowMs,
+    });
+    return { items: merged, hasMore, fetchedAtMs: nowMs, fromCache: false };
   });
 }
 
 /**
- * Server-verified check against /admins/{uid}.
- * Only returns true when the UID document exists in Firestore (manageable ONLY in Firebase Console).
+ * Fetches ONE private wish message strictly on-demand for admin moderation (1 read, cached 5m).
  */
-export async function checkIsAdmin(uid: string): Promise<boolean> {
-  if (!isFirebaseConfigured() || !uid) return false;
-  const services = getFirebaseServices();
-  if (!services) return false;
-
-  try {
-    const snap = await getDoc(doc(services.db, "admins", uid));
-    return snap.exists();
-  } catch {
-    return false;
+export async function fetchWishMessageOnDemand(
+  skyId: string,
+  rocketId: string
+): Promise<string> {
+  const key = `${skyId}::${rocketId}`;
+  const cached = wishMessageCache.get(key);
+  if (cached && isFresh(cached.fetchedAtMs)) {
+    return cached.data;
   }
+
+  return dedupe(`wishMsg:${key}`, async () => {
+    const services = getFirebaseServices();
+    if (!services || !isFirebaseConfigured()) {
+      throw new Error("Database connection unavailable.");
+    }
+
+    const snap = await getDoc(doc(services.db, "skies", skyId, "wishes", rocketId));
+    const message = snap.exists()
+      ? String(snap.data().message ?? "(Empty message)")
+      : "(No message document found)";
+
+    wishMessageCache.set(key, { data: message, fetchedAtMs: Date.now() });
+
+    // Patch cached moderation lists cleanly so switching tabs keeps revealed messages
+    for (const [, cache] of moderationPageCache) {
+      cache.items = cache.items.map((item) =>
+        item.skyId === skyId && item.id === rocketId ? { ...item, message } : item
+      );
+    }
+    return message;
+  });
 }
 
 /**
- * Permanently deletes a wish and its lantern across any sky (admin moderation only).
- * Enforced server-side by Firestore security rules (`isAdmin()`).
+ * Permanently deletes a wish + lantern across any sky and updates caches without re-querying.
  */
 export async function deleteWishAsAdmin(skyId: string, rocketId: string): Promise<void> {
   const services = getFirebaseServices();
@@ -139,331 +751,130 @@ export async function deleteWishAsAdmin(skyId: string, rocketId: string): Promis
   batch.delete(doc(services.db, "skies", skyId, "rockets", rocketId));
   batch.delete(doc(services.db, "skies", skyId, "wishes", rocketId));
   await batch.commit();
+
+  const wasReported =
+    moderationPageCache
+      .get("all")
+      ?.items.find((i) => i.skyId === skyId && i.id === rocketId)?.reported ??
+    moderationPageCache
+      .get("reported")
+      ?.items.some((i) => i.skyId === skyId && i.id === rocketId) ??
+    false;
+
+  wishMessageCache.delete(`${skyId}::${rocketId}`);
+  for (const [, cache] of moderationPageCache) {
+    cache.items = cache.items.filter((i) => !(i.skyId === skyId && i.id === rocketId));
+  }
+  if (summaryCache) {
+    summaryCache.data = {
+      ...summaryCache.data,
+      totalWishes: Math.max(0, summaryCache.data.totalWishes - 1),
+      reportedCount: wasReported
+        ? Math.max(0, summaryCache.data.reportedCount - 1)
+        : summaryCache.data.reportedCount,
+    };
+  }
+  if (skiesPageCache) {
+    skiesPageCache.items = skiesPageCache.items.map((s) =>
+      s.id === skyId && s.wishCount !== null
+        ? { ...s, wishCount: Math.max(0, s.wishCount - 1) }
+        : s
+    );
+  }
 }
 
-/**
- * Loads aggregated analytics and moderation records for the website owner admin console.
- * Access to /users, all /skies, and /wishes collectionGroup is strictly enforced by
- * `isAdmin()` in Firestore security rules.
- */
-export async function fetchAdminDashboardData(): Promise<AdminDashboardData> {
-  const services = getFirebaseServices();
-  if (!services || !isFirebaseConfigured()) {
-    throw new Error("Firebase is not configured.");
-  }
+// ---------------------------------------------------------------------------
+// 6. Paginated Website Activity built lazily from the 3 cursor-paged streams
+// ---------------------------------------------------------------------------
+export async function fetchActivityPage(options?: {
+  filter?: "all" | ActivityType;
+  loadMore?: boolean;
+  force?: boolean;
+}): Promise<PagedResult<ActivityEvent>> {
+  const filter = options?.filter ?? "all";
+  const loadMore = options?.loadMore === true;
+  const force = options?.force === true;
 
-  const nowMs = Date.now();
-  const todayKey = getIstDateKey(nowMs);
-  const warnings: string[] = [];
+  const needUsers = filter === "all" || filter === "registration";
+  const needSkies = filter === "all" || filter === "sky";
+  const needWishes = filter === "all" || filter === "wish";
 
-  const [usersRes, skiesRes, rocketsRes, wishesRes] = await Promise.allSettled([
-    getDocs(collection(services.db, "users")),
-    getDocs(collection(services.db, "skies")),
-    getDocs(collectionGroup(services.db, "rockets")),
-    getDocs(collectionGroup(services.db, "wishes")),
+  const [uRes, sRes, wRes] = await Promise.all([
+    needUsers ? fetchUsersPage({ loadMore, force }) : Promise.resolve(null),
+    needSkies ? fetchSkiesPage({ loadMore, force }) : Promise.resolve(null),
+    needWishes ? fetchModerationPage({ reportedOnly: false, loadMore, force }) : Promise.resolve(null),
   ]);
 
-  // 1. Registered Users
-  const users: UserProfile[] = [];
-  const userByUid = new Map<string, UserProfile>();
-  if (usersRes.status === "fulfilled") {
-    for (const d of usersRes.value.docs) {
-      const data = d.data();
-      const profile: UserProfile = {
-        uid: String(data.uid ?? d.id),
-        email: String(data.email ?? ""),
-        displayName: String(data.displayName ?? "Unnamed User"),
-        photoURL: String(data.photoURL ?? ""),
-        createdAtMs: tsToMs(data.createdAt, 0),
-        lastLoginAtMs: tsToMs(data.lastLoginAt, 0),
-      };
-      users.push(profile);
-      userByUid.set(profile.uid, profile);
-    }
-  } else {
-    warnings.push("Could not load /users. Publish the updated firestore.rules to track registrations.");
-  }
+  const events: ActivityEvent[] = [];
 
-  // 2. Skies Created
-  interface RawSky {
-    id: string;
-    name: string;
-    ownerUid: string;
-    shareCode?: string;
-    createdAtMs: number;
-  }
-  const skies: RawSky[] = [];
-  const skyById = new Map<string, RawSky>();
-  const skyCountByOwner = new Map<string, number>();
-
-  if (skiesRes.status === "fulfilled") {
-    for (const d of skiesRes.value.docs) {
-      const data = d.data();
-      const sky: RawSky = {
-        id: d.id,
-        name: String(data.name ?? "Untitled Sky"),
-        ownerUid: String(data.ownerUid ?? ""),
-        shareCode: typeof data.shareCode === "string" ? data.shareCode : undefined,
-        createdAtMs: tsToMs(data.createdAt, 0),
-      };
-      skies.push(sky);
-      skyById.set(sky.id, sky);
-      skyCountByOwner.set(sky.ownerUid, (skyCountByOwner.get(sky.ownerUid) ?? 0) + 1);
-    }
-  } else {
-    warnings.push("Could not list /skies. Ensure your UID is in /admins and firestore.rules are published.");
-  }
-
-  // 3. Public Lantern Metadata (sender, color, reported, lit)
-  interface RawRocket {
-    id: string;
-    skyId: string;
-    nickname: string;
-    color: FireworkColor;
-    reported: boolean;
-    lit: boolean;
-    createdAtMs: number;
-  }
-  const rockets: RawRocket[] = [];
-  const rocketByKey = new Map<string, RawRocket>();
-  const wishCountBySky = new Map<string, number>();
-
-  if (rocketsRes.status === "fulfilled") {
-    for (const d of rocketsRes.value.docs) {
-      const data = d.data();
-      const skyId = d.ref.parent.parent?.id ?? "";
-      const rocket: RawRocket = {
-        id: d.id,
-        skyId,
-        nickname: String(data.nickname ?? "Friend"),
-        color: (data.color as FireworkColor) ?? "violet",
-        reported: Boolean(data.reported),
-        lit: Boolean(data.lit),
-        createdAtMs: tsToMs(data.createdAt, 0),
-      };
-      rockets.push(rocket);
-      rocketByKey.set(`${skyId}::${d.id}`, rocket);
-      if (skyId) {
-        wishCountBySky.set(skyId, (wishCountBySky.get(skyId) ?? 0) + 1);
+  if (uRes) {
+    for (const u of uRes.items) {
+      if (u.createdAtMs > 0) {
+        events.push({
+          id: `reg_${u.uid}`,
+          type: "registration",
+          title: u.displayName || "New user registered",
+          subtitle: u.email ? `Joined with ${u.email}` : "Signed in with Google",
+          timestampMs: u.createdAtMs,
+        });
       }
     }
-  } else {
-    warnings.push(
-      "Could not load lanterns across skies. Publish the updated firestore.rules & firestore.indexes.json."
-    );
   }
 
-  // 4. Wish Message Text (admin-only moderation read)
-  interface RawWish {
-    id: string;
-    skyId: string;
-    message: string;
-    ownerUid: string;
-    createdAtMs: number;
-  }
-  const wishByKey = new Map<string, RawWish>();
-  let wishesReadable = false;
-
-  if (wishesRes.status === "fulfilled") {
-    wishesReadable = true;
-    for (const d of wishesRes.value.docs) {
-      const data = d.data();
-      const skyId = d.ref.parent.parent?.id ?? "";
-      wishByKey.set(`${skyId}::${d.id}`, {
-        id: d.id,
-        skyId,
-        message: String(data.message ?? ""),
-        ownerUid: String(data.ownerUid ?? ""),
-        createdAtMs: tsToMs(data.createdAt, 0),
-      });
-    }
-  } else {
-    warnings.push(
-      "Could not load wish messages for moderation. Publish the updated firestore.rules (admin collectionGroup rule for /wishes)."
-    );
-  }
-
-  // Helper to resolve owner display name/email cleanly
-  const resolveOwner = (uid: string) => {
-    const profile = userByUid.get(uid);
-    if (profile) {
-      return {
-        name: profile.displayName || profile.email || shortUid(uid),
-        email: profile.email || undefined,
-      };
-    }
-    return {
-      name: shortUid(uid),
-      email: undefined,
-    };
-  };
-
-  // Join rockets + wishes into unified moderation records
-  const joinedKeys = new Set<string>([
-    ...rocketByKey.keys(),
-    ...wishByKey.keys(),
-  ]);
-
-  const wishRecords: AdminWishRecord[] = [];
-  for (const key of joinedKeys) {
-    const rocket = rocketByKey.get(key);
-    const wish = wishByKey.get(key);
-    const skyId = rocket?.skyId || wish?.skyId || "";
-    const id = rocket?.id || wish?.id || key;
-    const sky = skyById.get(skyId);
-    const recipientUid = sky?.ownerUid || wish?.ownerUid || "";
-    const owner = resolveOwner(recipientUid);
-
-    wishRecords.push({
-      id,
-      skyId,
-      skyName: sky?.name ?? (skyId ? `Deleted sky (${skyId.slice(0, 8)}…)` : "Unknown sky"),
-      skyDeleted: !sky,
-      shareCode: sky?.shareCode,
-      senderNickname: rocket?.nickname ?? "Unknown sender",
-      recipientUid,
-      recipientName: owner.name,
-      recipientEmail: owner.email,
-      message: wish ? wish.message : wishesReadable ? "(No message document found)" : "(Publish updated rules to view)",
-      color: rocket?.color ?? "violet",
-      reported: Boolean(rocket?.reported),
-      lit: Boolean(rocket?.lit),
-      createdAtMs: rocket?.createdAtMs || wish?.createdAtMs || 0,
-    });
-  }
-
-  wishRecords.sort((a, b) => {
-    if (a.reported !== b.reported) return a.reported ? -1 : 1;
-    return b.createdAtMs - a.createdAtMs;
-  });
-
-  const reportedCount = wishRecords.filter((w) => w.reported).length;
-
-  // Build 14-day IST metrics series
-  const dailyMetrics = buildEmptyDailyWindow(DAYS_WINDOW, nowMs);
-  const dailyByKey = new Map<string, DailyMetricPoint>();
-  for (const point of dailyMetrics) {
-    dailyByKey.set(point.dateKey, point);
-  }
-
-  let usersToday = 0;
-  for (const u of users) {
-    if (u.createdAtMs <= 0) continue;
-    const key = getIstDateKey(u.createdAtMs);
-    if (key === todayKey) usersToday += 1;
-    const bucket = dailyByKey.get(key);
-    if (bucket) bucket.registrations += 1;
-  }
-
-  let skiesToday = 0;
-  for (const s of skies) {
-    if (s.createdAtMs <= 0) continue;
-    const key = getIstDateKey(s.createdAtMs);
-    if (key === todayKey) skiesToday += 1;
-    const bucket = dailyByKey.get(key);
-    if (bucket) bucket.skies += 1;
-  }
-
-  let wishesToday = 0;
-  for (const w of wishRecords) {
-    if (w.createdAtMs <= 0) continue;
-    const key = getIstDateKey(w.createdAtMs);
-    if (key === todayKey) wishesToday += 1;
-    const bucket = dailyByKey.get(key);
-    if (bucket) bucket.wishes += 1;
-  }
-
-  // Most recent registrations
-  const recentUsers = [...users]
-    .sort((a, b) => b.createdAtMs - a.createdAtMs)
-    .slice(0, 15)
-    .map((u) => ({
-      ...u,
-      skyCount: skyCountByOwner.get(u.uid) ?? 0,
-    }));
-
-  // Unified chronological Website Activity feed
-  const activity: ActivityEvent[] = [];
-
-  for (const u of users) {
-    if (u.createdAtMs > 0) {
-      activity.push({
-        id: `reg_${u.uid}`,
-        type: "registration",
-        title: u.displayName || "New user registered",
-        subtitle: u.email ? `Joined with ${u.email}` : "Signed in with Google",
-        timestampMs: u.createdAtMs,
-      });
+  if (sRes) {
+    for (const s of sRes.items) {
+      if (s.createdAtMs > 0) {
+        events.push({
+          id: `sky_${s.id}`,
+          type: "sky",
+          title: `Sky "${s.name}" created by ${s.ownerName}`,
+          subtitle: [
+            s.ownerEmail,
+            s.shareCode ? `Code ${s.shareCode}` : "Direct link",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          timestampMs: s.createdAtMs,
+        });
+      }
     }
   }
 
-  for (const s of skies) {
-    if (s.createdAtMs > 0) {
-      const owner = resolveOwner(s.ownerUid);
-      activity.push({
-        id: `sky_${s.id}`,
-        type: "sky",
-        title: `Sky "${s.name}" created by ${owner.name}`,
-        subtitle: [
-          owner.email,
-          s.shareCode ? `Code ${s.shareCode}` : "Direct link",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        timestampMs: s.createdAtMs,
-      });
+  if (wRes) {
+    for (const w of wRes.items) {
+      if (w.createdAtMs > 0) {
+        events.push({
+          id: `wish_${w.skyId}_${w.id}`,
+          type: "wish",
+          title: `${w.senderNickname} → ${w.recipientName} (${w.skyName})`,
+          subtitle: w.message
+            ? `"${w.message.length > 72 ? `${w.message.slice(0, 72)}…` : w.message}"`
+            : "Wish message sealed (click Moderation tab to inspect)",
+          timestampMs: w.createdAtMs,
+          color: w.color,
+        });
+      }
     }
   }
 
-  for (const w of wishRecords) {
-    if (w.createdAtMs > 0) {
-      const snippet =
-        w.message.length > 72 ? `${w.message.slice(0, 72)}…` : w.message;
-      activity.push({
-        id: `wish_${w.skyId}_${w.id}`,
-        type: "wish",
-        title: `${w.senderNickname} → ${w.recipientName} (${w.skyName})`,
-        subtitle: `"${snippet}"`,
-        timestampMs: w.createdAtMs,
-        color: w.color,
-      });
-    }
-  }
+  events.sort((a, b) => b.timestampMs - a.timestampMs);
 
-  activity.sort((a, b) => b.timestampMs - a.timestampMs);
-
-  // Top skies by wish count, including creator name/email
-  const topSkies: TopSkySummary[] = [...skies]
-    .map((s) => {
-      const owner = resolveOwner(s.ownerUid);
-      return {
-        id: s.id,
-        name: s.name,
-        ownerUid: s.ownerUid,
-        ownerName: owner.name,
-        ownerEmail: owner.email,
-        shareCode: s.shareCode,
-        wishCount: wishCountBySky.get(s.id) ?? 0,
-        createdAtMs: s.createdAtMs,
-      };
-    })
-    .sort((a, b) => b.wishCount - a.wishCount || b.createdAtMs - a.createdAtMs)
-    .slice(0, 8);
+  const hasMore = Boolean(uRes?.hasMore || sRes?.hasMore || wRes?.hasMore);
+  const fromCache =
+    (uRes ? uRes.fromCache : true) &&
+    (sRes ? sRes.fromCache : true) &&
+    (wRes ? wRes.fromCache : true);
+  const fetchedAtMs = Math.max(
+    uRes?.fetchedAtMs ?? 0,
+    sRes?.fetchedAtMs ?? 0,
+    wRes?.fetchedAtMs ?? 0,
+    Date.now()
+  );
 
   return {
-    totalUsers: users.length,
-    totalSkies: skies.length,
-    totalWishes: wishRecords.length,
-    reportedCount,
-    usersToday,
-    skiesToday,
-    wishesToday,
-    dailyMetrics,
-    recentUsers,
-    recentActivity: activity.slice(0, 30),
-    topSkies,
-    wishes: wishRecords,
-    warnings,
-    fetchedAtMs: nowMs,
+    items: events,
+    hasMore,
+    fetchedAtMs,
+    fromCache,
   };
 }
