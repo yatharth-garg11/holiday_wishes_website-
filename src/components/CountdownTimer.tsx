@@ -51,11 +51,11 @@ export function CountdownTimer({
   if (unlocked) {
     return (
       <div
-        className={`animate-glow-pulse inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/50 bg-gradient-to-r from-[#7c3aed]/30 to-[#0ea5e9]/25 px-3.5 py-1.5 text-[#e0f2fe] backdrop-blur-md ${
+        className={`inline-flex items-center gap-2 rounded-full border border-[#f5d076]/55 bg-gradient-to-r from-[#f5d076]/18 via-[#7c3aed]/24 to-[#0ea5e9]/20 px-3.5 py-1.5 text-[#fef3c7] shadow-[0_0_24px_rgba(245,208,118,0.26)] backdrop-blur-md ${
           compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm"
         }`}
       >
-        <Sparkles className="h-3.5 w-3.5 text-[#7dd3fc]" aria-hidden="true" />
+        <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" aria-hidden="true" />
         <span className="font-semibold tracking-wide">
           <span className="hidden sm:inline">It&apos;s Midnight — </span>Wishes Unlocked
         </span>

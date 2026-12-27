@@ -4,10 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Flag,
   Lock,
+  MessageCircle,
   Plus,
   Share2,
   Sparkles,
@@ -74,6 +77,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   const [clockUnlocked, setClockUnlocked] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [ownerMenuRocketId, setOwnerMenuRocketId] = useState<string | null>(null);
+  const [copiedCodeInline, setCopiedCodeInline] = useState(false);
 
   const canvasRef = useRef<FireworkCanvasHandle | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -277,6 +281,45 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     showToast("Report submitted for review. You can also delete this firework.");
   };
 
+  const handleQuickCopyCode = async () => {
+    if (!sky?.shareCode) return;
+    try {
+      await navigator.clipboard.writeText(sky.shareCode);
+      setCopiedCodeInline(true);
+      showToast(`Sky code ${sky.shareCode} copied!`);
+      window.setTimeout(() => setCopiedCodeInline(false), 2200);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = sky.shareCode;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        setCopiedCodeInline(true);
+        showToast(`Sky code ${sky.shareCode} copied!`);
+        window.setTimeout(() => setCopiedCodeInline(false), 2200);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+  };
+
+  const handleQuickWhatsApp = () => {
+    if (!sky) return;
+    let origin = "";
+    try {
+      origin = shareUrl ? new URL(shareUrl).origin : "";
+    } catch {
+      origin = "";
+    }
+    const msg = sky.shareCode
+      ? `Add a secret lantern wish to "${sky.name}" for New Year's Eve! Open Midnight Wishes${origin ? ` (${origin})` : ""}, tap "Enter a Sky Code", and type: ${sky.shareCode}`
+      : `Add a secret lantern wish to "${sky.name}" for New Year's Eve! It stays sealed until midnight: ${shareUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  };
+
   const handleResetDemo = () => {
     const fresh = resetDemoState();
     setSky(fresh.sky);
@@ -331,7 +374,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
+    <div
+      className={`relative flex min-h-[100dvh] flex-col overflow-x-clip transition-colors duration-700 ${
+        isUnlocked ? "midnight-gold" : ""
+      }`}
+    >
       <SkyBackdrop festiveGlow={isUnlocked} />
 
       {/* Full-screen firework burst canvas */}
@@ -356,11 +403,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
             <button
               type="button"
               onClick={() => setShareOpen((v) => !v)}
-              className="btn-ghost-glow inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#e9e4ff]"
+              className="btn-electric inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold tracking-wide sm:px-4"
               aria-expanded={shareOpen}
             >
-              <Share2 className="h-3.5 w-3.5 text-[#38bdf8]" />
-              <span className="hidden sm:inline">Share</span>
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Share</span>
             </button>
           )}
           <CountdownTimer
@@ -412,42 +459,84 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
         {/* Sky Title & Status */}
         <section className="animate-fade-up mt-3 text-center sm:mt-4">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f8f6ff] drop-shadow-[0_4px_24px_rgba(124,58,237,0.35)] sm:text-4xl">
+          <h1
+            className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl ${
+              isUnlocked
+                ? "text-[#fffbeb] drop-shadow-[0_4px_26px_rgba(245,208,118,0.34)]"
+                : "text-[#f8f6ff] drop-shadow-[0_4px_24px_rgba(124,58,237,0.35)]"
+            }`}
+          >
             {sky.name}
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#aeb3d6] sm:text-sm">
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#aeb3d6] sm:text-sm">
             <span>
-              {rockets.length} {rockets.length === 1 ? "rocket" : "rockets"} in the sky
+              {rockets.length} {rockets.length === 1 ? "lantern" : "lanterns"} in the sky
             </span>
-            {sky.shareCode && isOwner && (
-              <>
-                <span className="text-[#a855f7]/60">·</span>
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#38bdf8]/30 bg-[#0d1033]/75 px-2.5 py-0.5 text-[11px] font-semibold text-[#bae6fd] transition hover:border-[#38bdf8]/65 hover:text-white"
-                  title="Share your 4-digit sky code"
-                >
-                  Code{" "}
-                  <span className="font-mono tracking-[0.16em] text-[#7dd3fc]">
-                    {sky.shareCode}
-                  </span>
-                </button>
-              </>
-            )}
             {isUnlocked && isOwner && rockets.length > 0 && (
               <>
                 <span className="text-[#a855f7]/60">·</span>
                 <span className="font-semibold text-[#7dd3fc]">
-                  {litCount}/{rockets.length} burst
+                  {litCount}/{rockets.length} opened
                 </span>
               </>
             )}
           </div>
 
+          {/* Prominent enlarged 4-digit Sky Code + instant Share strip for owners */}
+          {isOwner && sky.shareCode && (
+            <div
+              className={`glass-panel animate-glow-pulse mx-auto mt-4 flex w-full max-w-lg flex-col items-center justify-between gap-3 rounded-2xl px-4 py-3.5 sm:flex-row sm:px-5 sm:py-3.5 ${
+                isUnlocked ? "border-[#f5d076]/50" : "border-[#38bdf8]/45"
+              }`}
+            >
+              <div className="flex flex-col items-center sm:items-start">
+                <span
+                  className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${
+                    isUnlocked ? "text-[#fde68a]" : "text-[#9ec5f5]"
+                  }`}
+                >
+                  Your 4-Digit Sky Code
+                </span>
+                <span className="electric-shimmer-text mt-0.5 font-display text-3xl font-bold leading-none tracking-[0.26em] tabular-nums sm:text-4xl">
+                  {sky.shareCode}
+                </span>
+              </div>
+
+              <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => void handleQuickCopyCode()}
+                  className="btn-electric inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:flex-none"
+                  aria-label="Copy 4-digit sky code"
+                >
+                  {copiedCodeInline ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Code
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickWhatsApp}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/22 px-3.5 py-2 text-xs font-semibold text-emerald-100 transition hover:border-emerald-300/75 hover:bg-emerald-500/32 active:scale-95 sm:flex-none"
+                  aria-label="Share code on WhatsApp"
+                >
+                  <MessageCircle className="h-4 w-4 text-emerald-300" />
+                  WhatsApp
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Full Countdown before midnight */}
           {!isUnlocked && (
-            <div className="mt-3.5">
+            <div className="mt-4">
               <CountdownTimer
                 unlockAtMs={sky.unlockAtMs}
                 timeZone={sky.timeZone}
@@ -472,8 +561,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               </p>
               <p className="mt-1.5 max-w-xs text-xs text-[#a6abcf] sm:text-sm">
                 {isOwner
-                  ? "Share your private link so friends can send up sealed New Year wishes."
-                  : "Be the first to launch a firework wish into this sky!"}
+                  ? "Share your 4-digit code above so friends can send up sealed New Year wishes."
+                  : "Be the first to send a lantern wish into this sky!"}
               </p>
             </div>
           ) : (
@@ -541,9 +630,9 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                       <span
                         className={`relative mt-1 inline-flex max-w-[88px] items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md transition duration-300 sm:max-w-[104px] sm:px-2.5 sm:text-[11px] ${
                           isUnlocked && !rocket.lit
-                            ? "border-[#38bdf8]/65 bg-[#120e3a]/90 text-[#e0f2fe] shadow-[0_0_14px_rgba(56,189,248,0.28)] group-hover:border-[#c084fc]/80"
+                            ? "border-[#f5d076]/65 bg-[#120e3a]/90 text-[#fef3c7] shadow-[0_0_16px_rgba(245,208,118,0.3)] group-hover:border-[#fde68a]"
                             : isUnlocked && rocket.lit
-                              ? "border-[#a855f7]/25 bg-[#09061f]/80 text-[#c8cbe8] group-hover:border-[#a855f7]/55"
+                              ? "border-[#f5d076]/30 bg-[#09061f]/80 text-[#e6dfc8] group-hover:border-[#f5d076]/60"
                               : "border-[#a855f7]/25 bg-[#08051c]/82 text-[#e2e0f8] group-hover:border-[#38bdf8]/55 group-hover:text-white"
                         }`}
                       >
@@ -682,10 +771,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                 <button
                   type="button"
                   onClick={() => setShareOpen((v) => !v)}
-                  className="btn-ghost-glow inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-[#e9e4ff]"
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#38bdf8]/50 bg-[#0f1c47]/90 px-4 text-xs font-bold text-[#e0f2fe] shadow-[0_0_20px_rgba(56,189,248,0.2)] transition hover:border-[#38bdf8]/80 hover:bg-[#172863] active:scale-95"
                 >
-                  <Share2 className="h-4 w-4 text-[#38bdf8]" />
-                  Invite
+                  <Share2 className="h-4 w-4 text-[#7dd3fc]" />
+                  Share
                 </button>
               )}
             </div>

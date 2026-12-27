@@ -168,7 +168,7 @@ export function WishRevealModal({
         </div>
 
         {/* Wish content */}
-        <div className="mt-4 rounded-2xl border border-[#a855f7]/25 bg-[#060417]/82 p-4 sm:p-5">
+        <div className="mt-4 rounded-2xl border border-[#f5d076]/28 bg-[#060417]/84 p-4 shadow-[inset_0_0_24px_rgba(245,208,118,0.06)] sm:p-5">
           {loading ? (
             <div className="flex flex-col items-center gap-2 py-5 text-xs text-[#b8bce0]">
               <Sparkles className="h-5 w-5 animate-pulse text-[#38bdf8]" />

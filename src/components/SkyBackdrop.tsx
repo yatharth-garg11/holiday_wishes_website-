@@ -87,12 +87,12 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
         }}
       />
 
-      {/* Drifting top-center violet/electric-blue aurora */}
+      {/* Drifting top-center violet/electric-blue aurora (kissed with champagne gold at midnight) */}
       <div
         className="animate-aurora-a absolute -top-28 left-1/2 h-[420px] w-[780px] rounded-full blur-[52px] will-change-transform sm:blur-[96px]"
         style={{
           background: festiveGlow
-            ? "radial-gradient(ellipse at center, rgba(168, 85, 247, 0.36) 0%, rgba(56, 189, 248, 0.2) 48%, transparent 72%)"
+            ? "radial-gradient(ellipse at center, rgba(245, 208, 118, 0.24) 0%, rgba(168, 85, 247, 0.26) 42%, rgba(56, 189, 248, 0.14) 64%, transparent 78%)"
             : "radial-gradient(ellipse at center, rgba(124, 58, 237, 0.28) 0%, rgba(14, 165, 233, 0.16) 50%, transparent 74%)",
         }}
       />
@@ -115,12 +115,12 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
         }}
       />
 
-      {/* Horizon electric-violet atmospheric glow */}
+      {/* Horizon atmospheric glow (warms softly with pristine gold at midnight) */}
       <div
         className="absolute bottom-0 left-1/2 h-80 w-[145%] -translate-x-1/2 blur-3xl"
         style={{
           background: festiveGlow
-            ? "radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.28) 0%, rgba(168, 85, 247, 0.22) 38%, transparent 72%)"
+            ? "radial-gradient(ellipse at 50% 100%, rgba(245, 208, 118, 0.26) 0%, rgba(168, 85, 247, 0.18) 38%, rgba(56, 189, 248, 0.14) 58%, transparent 76%)"
             : "radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.18) 0%, rgba(124, 58, 237, 0.18) 40%, transparent 74%)",
         }}
       />
@@ -128,14 +128,17 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
       {/* Crisp twinkling starfield */}
       <div className="absolute inset-0">
         {STARS.map((s, i) => {
-          const color =
-            s.tint === "purple"
+          const isGoldGlint = festiveGlow && i % 5 === 0;
+          const color = isGoldGlint
+            ? "#FDE68A"
+            : s.tint === "purple"
               ? "#D8B4FE"
               : s.tint === "blue"
                 ? "#7DD3FC"
                 : "#F1F5FF";
-          const glow =
-            s.tint === "purple"
+          const glow = isGoldGlint
+            ? "0 0 10px rgba(245, 208, 118, 0.92)"
+            : s.tint === "purple"
               ? "0 0 9px rgba(192, 132, 252, 0.9)"
               : s.tint === "blue"
                 ? "0 0 9px rgba(56, 189, 248, 0.9)"
@@ -171,14 +174,14 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
       >
         <defs>
           <radialGradient id="moonHaloAurora" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#A855F7" stopOpacity="0.16" />
+            <stop offset="0%" stopColor={festiveGlow ? "#FEF3C7" : "#7DD3FC"} stopOpacity="0.38" />
+            <stop offset="55%" stopColor={festiveGlow ? "#F5D076" : "#A855F7"} stopOpacity="0.18" />
             <stop offset="100%" stopColor="#A855F7" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="moonFaceAurora" x1="20" y1="18" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F0F9FF" />
-            <stop offset="55%" stopColor="#BAE6FD" />
-            <stop offset="100%" stopColor="#D8B4FE" />
+            <stop offset="0%" stopColor={festiveGlow ? "#FFFBEB" : "#F0F9FF"} />
+            <stop offset="55%" stopColor={festiveGlow ? "#FDE68A" : "#BAE6FD"} />
+            <stop offset="100%" stopColor={festiveGlow ? "#F5D076" : "#D8B4FE"} />
           </linearGradient>
         </defs>
         <circle cx="40" cy="40" r="38" fill="url(#moonHaloAurora)" />

@@ -237,15 +237,29 @@ export default function HomePage() {
 
       {/* Transparent gradient footer */}
       <footer className="safe-pb relative z-20 bg-gradient-to-t from-[#03081a]/90 via-[#03081a]/55 to-transparent px-5 pt-10 text-center">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#b4c0e0]">
-          <span>Server-sealed with Firestore security rules</span>
-          <span className="text-[#fde68a]/50">·</span>
-          <Link
-            href="/privacy"
-            className="underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
-          >
-            Privacy Policy
-          </Link>
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-[#a855f7]/22 bg-[#071029]/65 px-5 py-4 text-center backdrop-blur-sm">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
+              Privacy Policy
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#c6d0ea] sm:text-[13px]">
+              Your wishes are personal and should remain that way. Wishes are stored
+              separately from public lanterns and protected by server-side Firestore
+              security rules so only the sky owner can open them in the app at
+              midnight.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#b4c0e0]">
+            <span>Server-sealed with Firestore security rules</span>
+            <span className="text-[#fde68a]/50">·</span>
+            <Link
+              href="/privacy"
+              className="underline-offset-2 transition hover:text-[#7dd3fc] hover:underline"
+            >
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </footer>
 
