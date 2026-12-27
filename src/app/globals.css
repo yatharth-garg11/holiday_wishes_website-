@@ -560,6 +560,44 @@ button:disabled {
   animation: emblemBurstRing 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes countdownPop {
+  0% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(0.98);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.94);
+    opacity: 0.92;
+  }
+}
+
+.animate-countdown-pop {
+  animation: countdownPop 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes newYearBanner {
+  0% {
+    transform: translateY(18px) scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-new-year-banner {
+  animation: newYearBanner 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .glass-card-interactive {
   position: relative;
   overflow: hidden;
@@ -767,6 +805,9 @@ button:disabled {
   .animate-year-drum,
   .animate-drum-lock-glow,
   .year-2027-text,
+  .animate-emblem-burst,
+  .animate-countdown-pop,
+  .animate-new-year-banner,
   .electric-shimmer-text,
   .gold-shimmer-text {
     animation: none !important;
@@ -790,6 +831,9 @@ button:disabled {
     transform: translate(-50%, 0) rotate(var(--rocket-tilt, 0deg));
   }
 
+  .animate-emblem-burst,
+  .animate-countdown-pop,
+  .animate-new-year-banner,
   .electric-shimmer-text,
   .gold-shimmer-text,
   .midnight-gold .electric-shimmer-text {

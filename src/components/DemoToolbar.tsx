@@ -8,6 +8,7 @@ interface DemoToolbarProps {
   demoMidnight: boolean;
   onToggleRole: (role: "visitor" | "owner") => void;
   onToggleMidnight: (midnight: boolean) => void;
+  onTestFinale?: () => void;
   onReset: () => void;
 }
 
@@ -20,6 +21,7 @@ export function DemoToolbar({
   demoMidnight,
   onToggleRole,
   onToggleMidnight,
+  onTestFinale,
   onReset,
 }: DemoToolbarProps) {
   return (
@@ -71,6 +73,18 @@ export function DemoToolbar({
           </>
         )}
       </button>
+
+      {onTestFinale && (
+        <button
+          type="button"
+          onClick={onTestFinale}
+          className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#f5d076]/45 bg-[#f5d076]/16 px-3 py-1 text-[#fef3c7] transition hover:bg-[#f5d076]/28 active:scale-95"
+          aria-label="Preview the 10-second midnight countdown and firework finale"
+        >
+          <Sparkles className="h-3 w-3 text-[#fde68a]" />
+          Test 10s
+        </button>
+      )}
 
       <button
         type="button"

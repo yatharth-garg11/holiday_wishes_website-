@@ -59,9 +59,14 @@ const STARS: ReadonlyArray<{
 
 interface SkyBackdropProps {
   festiveGlow?: boolean;
+  /** 0..1 intensity during the final 10-second countdown (darkens sky & boosts star glow). */
+  finaleIntensity?: number;
 }
 
-export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
+export function SkyBackdrop({ festiveGlow = false, finaleIntensity = 0 }: SkyBackdropProps) {
+  const clamped = Math.max(0, Math.min(1, finaleIntensity));
+  const starBoost = 1 + clamped * 0.95;
+
   return (
     <div className="bg-layer-fixed z-0" aria-hidden="true">
       {/* Deep cinematic obsidian-to-indigo-to-violet gradient sky */}
@@ -73,6 +78,17 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
             : "linear-gradient(180deg, #04030c 0%, #07051b 34%, #0f0b30 66%, #181042 86%, #0c1738 100%)",
         }}
       />
+
+      {/* Gradual darkening veil during final 10 seconds before midnight */}
+      {clamped > 0 && (
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out"
+          style={{
+            backgroundColor: "#010106",
+            opacity: clamped * 0.68,
+          }}
+        />
+      )}
 
       {/* Subtle cinematic zenith grid vignette for high-end depth */}
       <div
@@ -125,8 +141,13 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
         }}
       />
 
-      {/* Crisp twinkling starfield */}
-      <div className="absolute inset-0">
+      {/* Crisp twinkling starfield (glows progressively brighter during final 10s countdown) */}
+      <div
+        className="absolute inset-0 transition-[filter,transform] duration-700 ease-out"
+        style={{
+          filter: clamped > 0 ? `brightness(${starBoost.toFixed(2)})` : undefined,
+        }}
+      >
         {STARS.map((s, i) => {
           const isGoldGlint = festiveGlow && i % 5 === 0;
           const color = isGoldGlint
@@ -136,8 +157,8 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
               : s.tint === "blue"
                 ? "#7DD3FC"
                 : "#F1F5FF";
-          const glow = isGoldGlint
-            ? "0 0 10px rgba(245, 208, 118, 0.92)"
+          const glow = isGoldGlint || clamped > 0.35
+            ? "0 0 12px rgba(253, 230, 138, 0.96), 0 0 22px rgba(125, 211, 252, 0.55)"
             : s.tint === "purple"
               ? "0 0 9px rgba(192, 132, 252, 0.9)"
               : s.tint === "blue"
@@ -152,12 +173,12 @@ export function SkyBackdrop({ festiveGlow = false }: SkyBackdropProps) {
                 {
                   left: `${s.x}%`,
                   top: `${s.y}%`,
-                  width: `${s.r * 2}px`,
-                  height: `${s.r * 2}px`,
-                  opacity: s.o,
+                  width: `${s.r * (clamped > 0 ? 2 + clamped * 0.8 : 2)}px`,
+                  height: `${s.r * (clamped > 0 ? 2 + clamped * 0.8 : 2)}px`,
+                  opacity: Math.min(1, s.o + clamped * 0.4),
                   backgroundColor: color,
                   boxShadow: glow,
-                  "--tw-dur": `${s.dur}s`,
+                  "--tw-dur": `${clamped > 0 ? Math.max(1.2, s.dur * 0.45) : s.dur}s`,
                   "--tw-delay": `${s.delay}s`,
                 } as React.CSSProperties
               }

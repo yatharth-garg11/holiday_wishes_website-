@@ -43,6 +43,15 @@ export function CitySkyline({ isMidnight = false, className = "" }: CitySkylineP
             <stop offset="72%" stopColor={isMidnight ? "#F5D076" : "#A855F7"} stopOpacity={isMidnight ? "0.62" : "0.45"} />
             <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
           </linearGradient>
+          <linearGradient id="snowCapFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#F8FAFC" stopOpacity="0.92" />
+            <stop offset="65%" stopColor="#CBD5E1" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.25" />
+          </linearGradient>
+          <linearGradient id="snowCapBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E2E8F0" stopOpacity="0.52" />
+            <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.14" />
+          </linearGradient>
         </defs>
 
         {/* Distant softer ridge of towers */}
@@ -51,11 +60,48 @@ export function CitySkyline({ isMidnight = false, className = "" }: CitySkylineP
           fill="url(#skylineBack)"
         />
 
+        {/* Subtle drifted snow caps on distant towers */}
+        <g fill="url(#snowCapBack)">
+          <rect x="27" y="96.5" width="28" height="3.2" rx="1.6" />
+          <rect x="77" y="82.5" width="34" height="3.2" rx="1.6" />
+          <rect x="141" y="72.5" width="32" height="3.4" rx="1.7" />
+          <rect x="235" y="64.5" width="34" height="3.4" rx="1.7" />
+          <rect x="305" y="78.5" width="30" height="3.2" rx="1.6" />
+          <rect x="467" y="74.5" width="36" height="3.4" rx="1.7" />
+          <rect x="531" y="66.5" width="34" height="3.4" rx="1.7" />
+          <rect x="655" y="76.5" width="36" height="3.4" rx="1.7" />
+          <rect x="721" y="84.5" width="38" height="3.2" rx="1.6" />
+        </g>
+
         {/* Foreground architectural skyline */}
         <path
           d="M0 175V128H18V116H42V132H64V96H96V124H122V108H154V88H182V122H214V100H244V118H278V92H302V112H328V98H352V120H372V68H382V50H392V40L400 22L408 40V50H418V68H428V120H454V94H482V116H514V86H548V122H580V98H612V114H646V92H676V124H704V102H736V128H764V110H800V175Z"
           fill="url(#skylineFront)"
         />
+
+        {/* Crisp festive snow caps & drifted ledges across foreground rooftops */}
+        <g fill="url(#snowCapFront)">
+          <rect x="17" y="114.2" width="26" height="4.2" rx="2.1" />
+          <path d="M62 96.5Q72 93.2 80 95.6Q90 93.2 98 96.5Q97 99 94 99H66Q63 99 62 96.5Z" />
+          <rect x="121" y="106.2" width="34" height="4" rx="2" />
+          <path d="M152 88.5Q162 84.8 168 87.2Q176 84.8 184 88.5Q183 91.2 180 91.2H156Q153 91.2 152 88.5Z" />
+          <rect x="213" y="98.2" width="32" height="4.2" rx="2.1" />
+          <path d="M276 92.5Q286 89.2 290 91.2Q297 89.4 304 92.5Q303 95 300 95H280Q277 95 276 92.5Z" />
+          <rect x="327" y="96.2" width="26" height="4" rx="2" />
+          {/* Clock tower spire & shoulder snow ledges */}
+          <path d="M391 40.5L400 22L409 40.5Q405 42.2 400 41.2Q395 42.2 391 40.5Z" opacity="0.88" />
+          <rect x="381" y="48.5" width="12" height="3.4" rx="1.7" />
+          <rect x="407" y="48.5" width="12" height="3.4" rx="1.7" />
+          <rect x="371" y="66.2" width="12" height="3.8" rx="1.9" />
+          <rect x="417" y="66.2" width="12" height="3.8" rx="1.9" />
+          {/* Right cluster rooftops */}
+          <path d="M452 94.5Q464 90.8 468 93.2Q476 91 484 94.5Q483 97.2 480 97.2H456Q453 97.2 452 94.5Z" />
+          <path d="M512 86.5Q524 82.8 531 85.4Q540 82.8 550 86.5Q549 89.4 545 89.4H517Q513 89.4 512 86.5Z" />
+          <rect x="579" y="96.2" width="34" height="4" rx="2" />
+          <path d="M644 92.5Q656 89 661 91.2Q669 89 678 92.5Q677 95.2 673 95.2H649Q645 95.2 644 92.5Z" />
+          <rect x="703" y="100.2" width="34" height="4.2" rx="2.1" />
+          <rect x="763" y="108.2" width="38" height="4" rx="2" />
+        </g>
 
         {/* Antenna spires with neon beacons */}
         <rect x="167" y="64" width="1.8" height="24" fill="#231c59" />

@@ -40,6 +40,7 @@ import {
   type FireworkCanvasHandle,
   usePrefersReducedMotion,
 } from "./FireworkCanvas";
+import { MidnightExperienceOverlay } from "./MidnightExperienceOverlay";
 import { DeleteConfirmModal, ReportModal } from "./Modals";
 import { RocketGlyph } from "./RocketArtwork";
 import { ShareBar } from "./ShareBar";
@@ -78,6 +79,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   const [shareUrl, setShareUrl] = useState("");
   const [ownerMenuRocketId, setOwnerMenuRocketId] = useState<string | null>(null);
   const [copiedCodeInline, setCopiedCodeInline] = useState(false);
+
+  // Midnight Experience states (final 10s countdown -> synchronized firework finale)
+  const [midnightPhase, setMidnightPhase] = useState<"idle" | "countdown" | "celebration">("idle");
+  const [midnightSecondsLeft, setMidnightSecondsLeft] = useState(10);
+  const [demoSimActive, setDemoSimActive] = useState(false);
+  const midnightTriggeredRef = useRef(false);
+  const finaleTimersRef = useRef<number[]>([]);
 
   const canvasRef = useRef<FireworkCanvasHandle | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -129,6 +137,131 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       active = false;
     };
   }, [skyId]);
+
+  const clearFinaleTimers = useCallback(() => {
+    for (const tid of finaleTimersRef.current) {
+      window.clearTimeout(tid);
+    }
+    finaleTimersRef.current = [];
+  }, []);
+
+  /**
+   * Choreographed 5-act synchronized firework display launched at midnight
+   * (carefully paced to respect mobile GPU performance caps).
+   */
+  const launchGrandFinale = useCallback(() => {
+    if (reducedMotion) return;
+    clearFinaleTimers();
+
+    const schedule = (delayMs: number, fn: () => void) => {
+      const id = window.setTimeout(fn, delayMs);
+      finaleTimersRef.current.push(id);
+    };
+
+    // Act 1 — Grand center gold bloom + flanking cyan/violet starbursts
+    schedule(0, () => {
+      canvasRef.current?.launchBurst({ x: 0.5, y: 0.24, color: "gold", shape: "chrysanthemum", scale: 1.32 });
+    });
+    schedule(180, () => {
+      canvasRef.current?.launchBurst({ x: 0.2, y: 0.3, color: "cyan", shape: "starburst", scale: 1.05 });
+      canvasRef.current?.launchBurst({ x: 0.8, y: 0.3, color: "violet", shape: "starburst", scale: 1.05 });
+    });
+
+    // Act 2 — Symmetrical cascading willow curtains
+    schedule(1250, () => {
+      canvasRef.current?.launchBurst({ x: 0.28, y: 0.22, color: "gold", shape: "willow", scale: 1.15 });
+      canvasRef.current?.launchBurst({ x: 0.72, y: 0.22, color: "gold", shape: "willow", scale: 1.15 });
+    });
+
+    // Act 3 — Center heart + flanking silver rings
+    schedule(2600, () => {
+      canvasRef.current?.launchBurst({ x: 0.5, y: 0.28, color: "rose", shape: "heart", scale: 1.18 });
+      canvasRef.current?.launchBurst({ x: 0.16, y: 0.24, color: "silver", shape: "ring", scale: 0.96 });
+      canvasRef.current?.launchBurst({ x: 0.84, y: 0.24, color: "silver", shape: "ring", scale: 0.96 });
+    });
+
+    // Act 4 — Ascending left -> center -> right wave
+    schedule(3900, () => {
+      canvasRef.current?.launchBurst({ x: 0.22, y: 0.26, color: "violet", shape: "peony", scale: 1.05 });
+    });
+    schedule(4250, () => {
+      canvasRef.current?.launchBurst({ x: 0.5, y: 0.19, color: "cyan", shape: "chrysanthemum", scale: 1.24 });
+    });
+    schedule(4600, () => {
+      canvasRef.current?.launchBurst({ x: 0.78, y: 0.26, color: "gold", shape: "peony", scale: 1.05 });
+    });
+
+    // Act 5 — Closing champagne-gold crown salute
+    schedule(5800, () => {
+      canvasRef.current?.launchBurst({ x: 0.34, y: 0.2, color: "gold", shape: "willow", scale: 1.15 });
+      canvasRef.current?.launchBurst({ x: 0.66, y: 0.2, color: "cyan", shape: "starburst", scale: 1.15 });
+    });
+    schedule(6900, () => {
+      canvasRef.current?.launchBurst({ x: 0.5, y: 0.24, color: "gold", shape: "chrysanthemum", scale: 1.38 });
+    });
+  }, [clearFinaleTimers, reducedMotion]);
+
+  useEffect(() => clearFinaleTimers, [clearFinaleTimers]);
+
+  // Real-clock final 10-second watcher (triggers automatically on real skies!)
+  useEffect(() => {
+    if (!sky || isDemo) return;
+    const tick = () => {
+      const remainingMs = sky.unlockAtMs - Date.now();
+      if (remainingMs > 0 && remainingMs <= 10_000) {
+        const sec = Math.ceil(remainingMs / 1000);
+        setMidnightSecondsLeft(sec);
+        setMidnightPhase("countdown");
+      } else if (remainingMs <= 0 && !midnightTriggeredRef.current && midnightPhase === "countdown") {
+        midnightTriggeredRef.current = true;
+        setClockUnlocked(true);
+        setMidnightPhase("celebration");
+        launchGrandFinale();
+      }
+    };
+    const interval = window.setInterval(tick, 200);
+    return () => window.clearInterval(interval);
+  }, [sky, isDemo, midnightPhase, launchGrandFinale]);
+
+  // Demo simulated 10-second countdown so users can preview The Midnight Experience anytime
+  useEffect(() => {
+    if (!demoSimActive) return;
+    if (midnightSecondsLeft <= 0) {
+      const doneTimer = window.setTimeout(() => {
+        setDemoSimActive(false);
+        setDemoMidnight(true);
+        setMidnightPhase("celebration");
+        launchGrandFinale();
+      }, 0);
+      return () => window.clearTimeout(doneTimer);
+    }
+    const tickTimer = window.setTimeout(() => {
+      setMidnightSecondsLeft((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearTimeout(tickTimer);
+  }, [demoSimActive, midnightSecondsLeft, launchGrandFinale]);
+
+  const handleTestFinale = () => {
+    clearFinaleTimers();
+    setDemoMidnight(false);
+    setMidnightSecondsLeft(10);
+    setMidnightPhase("countdown");
+    setDemoSimActive(true);
+  };
+
+  const handleDismissMidnight = () => {
+    setDemoSimActive(false);
+    clearFinaleTimers();
+    if (midnightPhase === "countdown" && isDemo) {
+      setDemoMidnight(true);
+    }
+    setMidnightPhase("idle");
+  };
+
+  const finaleIntensity =
+    midnightPhase === "countdown"
+      ? (11 - Math.max(1, Math.min(10, midnightSecondsLeft))) / 10
+      : 0;
 
   const isOwner = isDemo
     ? demoRole === "owner"
@@ -379,10 +512,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         isUnlocked ? "midnight-gold" : ""
       }`}
     >
-      <SkyBackdrop festiveGlow={isUnlocked} />
+      <SkyBackdrop festiveGlow={isUnlocked} finaleIntensity={finaleIntensity} />
 
-      {/* Full-screen firework burst canvas */}
-      <div className="bg-layer-fixed z-20">
+      {/* Full-screen firework burst canvas (rises cleanly during the midnight celebration finale) */}
+      <div className={`bg-layer-fixed ${midnightPhase === "celebration" ? "z-[45]" : "z-20"}`}>
         <FireworkCanvas ref={canvasRef} />
       </div>
 
@@ -429,7 +562,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               demoRole={demoRole}
               demoMidnight={demoMidnight}
               onToggleRole={setDemoRole}
-              onToggleMidnight={setDemoMidnight}
+              onToggleMidnight={(val) => {
+                setDemoSimActive(false);
+                clearFinaleTimers();
+                setMidnightPhase("idle");
+                setDemoMidnight(val);
+              }}
+              onTestFinale={handleTestFinale}
               onReset={handleResetDemo}
             />
           </div>
@@ -835,6 +974,14 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         rocket={deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteRocket}
+      />
+
+      <MidnightExperienceOverlay
+        phase={midnightPhase}
+        secondsLeft={midnightSecondsLeft}
+        year={sky.year}
+        skyName={sky.name}
+        onDismiss={handleDismissMidnight}
       />
     </div>
   );
