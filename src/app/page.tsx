@@ -244,10 +244,9 @@ export default function HomePage() {
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-[#c6d0ea] sm:text-[13px]">
               Your wishes are personal and should remain that way. Wishes are stored
-              separately from public lanterns and sealed by server-side Firestore
-              security rules until midnight for sky owners and visitors. Website
-              administrators have moderation access to review messages solely to
-              prevent abuse and keep the platform safe.
+              separately from public lanterns and always protected by server-side
+              Firestore security rules, so only the sky owner can open them at
+              midnight.
             </p>
           </div>
 
