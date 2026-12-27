@@ -1,5 +1,6 @@
 import React from "react";
 import { GoldenStringLights } from "./GoldenStringLights";
+import { SkyUniverseLayers } from "./SkyUniverseLayers";
 
 /**
  * Deterministic star catalog so server and client render identical star positions
@@ -64,15 +65,23 @@ interface SkyBackdropProps {
   finaleIntensity?: number;
   /** "sky" positions the aurora lower so it sits directly above the skyline and wraps floating lanterns. */
   auroraPlacement?: "default" | "sky";
+  /** When provided, the night sky evolves progressively from silent night to a radiant universe. */
+  wishCount?: number;
 }
 
 export function SkyBackdrop({
   festiveGlow = false,
   finaleIntensity = 0,
   auroraPlacement = "default",
+  wishCount,
 }: SkyBackdropProps) {
   const clamped = Math.max(0, Math.min(1, finaleIntensity));
   const starBoost = 1 + clamped * 0.95;
+  const isEvolving = wishCount !== undefined;
+  const evoProgress = isEvolving ? Math.min(1, Math.max(0, wishCount) / 16) : 0.65;
+  // On empty sky (0 wishes), aurora starts subtle & quiet; as wishes arrive, it blossoms into full glory.
+  const auroraBaseOpacity = isEvolving ? 0.34 + evoProgress * 0.62 : 0.9;
+  const horizonOpacity = isEvolving ? 0.45 + evoProgress * 0.55 : 1;
 
   return (
     <div className="bg-layer-fixed z-0" aria-hidden="true">
@@ -112,13 +121,13 @@ export function SkyBackdrop({
 
       {/* Static northern-lights aurora curtains with soft vertical light rays */}
       <div
-        className={`pointer-events-none absolute inset-x-0 overflow-hidden ${
+        className={`pointer-events-none absolute inset-x-0 overflow-hidden transition-opacity duration-1000 ease-out ${
           auroraPlacement === "sky"
             ? "bottom-[96px] h-[60vh] min-h-[320px] max-h-[540px] sm:bottom-[136px] lg:bottom-[156px]"
             : "top-0 h-[72vh] min-h-[420px]"
         }`}
         style={{
-          opacity: Math.max(0.28, 0.9 - clamped * 0.35),
+          opacity: Math.max(0.22, auroraBaseOpacity - clamped * 0.35),
           maskImage:
             auroraPlacement === "sky"
               ? "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.88) 26%, rgba(0,0,0,0.96) 68%, transparent 100%)"
@@ -224,15 +233,25 @@ export function SkyBackdrop({
         }}
       />
 
-      {/* Horizon atmospheric glow (warms softly with pristine gold at midnight) */}
+      {/* Horizon atmospheric glow (warms softly with wishes & turns pristine gold at midnight) */}
       <div
-        className="absolute bottom-0 left-1/2 h-80 w-[145%] -translate-x-1/2 blur-3xl"
+        className="absolute bottom-0 left-1/2 h-80 w-[145%] -translate-x-1/2 blur-3xl transition-opacity duration-1000 ease-out"
         style={{
+          opacity: horizonOpacity,
           background: festiveGlow
             ? "radial-gradient(ellipse at 50% 100%, rgba(245, 208, 118, 0.26) 0%, rgba(168, 85, 247, 0.18) 38%, rgba(56, 189, 248, 0.14) 58%, transparent 76%)"
             : "radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.18) 0%, rgba(124, 58, 237, 0.18) 40%, transparent 74%)",
         }}
       />
+
+      {/* Progressive cosmic layers (only on evolving personal sky pages) */}
+      {isEvolving && (
+        <SkyUniverseLayers
+          wishCount={wishCount}
+          festiveGlow={festiveGlow}
+          finaleBoost={starBoost}
+        />
+      )}
 
       {/* Crisp twinkling starfield (glows progressively brighter during final 10s countdown) */}
       <div

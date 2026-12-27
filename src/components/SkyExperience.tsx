@@ -29,6 +29,7 @@ import {
   revealWish,
   submitWish,
 } from "@/lib/repository";
+import { getSkyEvolution } from "@/lib/skyEvolution";
 import { formatUnlockDateLabel } from "@/lib/time";
 import type { CreateWishInput, Rocket, Sky, Wish } from "@/lib/types";
 import { BrandLogo } from "./BrandLogo";
@@ -115,6 +116,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
   const [visitorName, setVisitorName] = useState<string>("");
   const [visitorSentCount, setVisitorSentCount] = useState(0);
   const [istHour, setIstHour] = useState<number | null>(null);
+  // Optional demo-only preview param (?previewWishes=0..15) to inspect every sky evolution stage
+  const [previewWishes, setPreviewWishes] = useState<number | null>(null);
 
   // Midnight Experience states (final 10s countdown -> synchronized firework finale)
   const [midnightPhase, setMidnightPhase] = useState<"idle" | "countdown" | "celebration">("idle");
@@ -141,6 +144,12 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
       // Read optional ?to=<name> parameter or remembered visitor nickname from localStorage
       const params = new URLSearchParams(window.location.search);
+      if (isDemoSkyId(skyId)) {
+        const rawPreview = params.get("previewWishes");
+        if (rawPreview !== null && /^\d+$/.test(rawPreview.trim())) {
+          setPreviewWishes(Math.min(50, Math.max(0, Number(rawPreview.trim()))));
+        }
+      }
       const urlName = sanitizeVisitorName(params.get("to"));
       let stored: StoredVisitor | null = null;
       try {
@@ -383,13 +392,18 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     };
   }, [istHour, sky, visitorName, visitorSentCount, isOwner, isUnlocked]);
 
-  const totalPages = Math.max(1, Math.ceil(rockets.length / ROCKETS_PER_PAGE));
+  const displayRockets = useMemo(
+    () => (isDemo && previewWishes !== null ? rockets.slice(0, previewWishes) : rockets),
+    [isDemo, previewWishes, rockets]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(displayRockets.length / ROCKETS_PER_PAGE));
   const safePage = Math.min(page, totalPages - 1);
 
   const visibleRockets = useMemo(() => {
     const start = safePage * ROCKETS_PER_PAGE;
-    return rockets.slice(start, start + ROCKETS_PER_PAGE);
-  }, [rockets, safePage]);
+    return displayRockets.slice(start, start + ROCKETS_PER_PAGE);
+  }, [displayRockets, safePage]);
 
   const litCount = useMemo(() => rockets.filter((r) => r.lit).length, [rockets]);
 
@@ -647,6 +661,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         festiveGlow={isUnlocked}
         finaleIntensity={finaleIntensity}
         auroraPlacement="sky"
+        wishCount={displayRockets.length}
       />
 
       {/* Always-visible atmospheric city skyline anchored right beneath the aurora lights */}
@@ -786,18 +801,33 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               >
                 {sky.name}
               </h1>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[13px] text-[#c4c9e8] lg:justify-start lg:text-sm">
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-[#c4c9e8] lg:justify-start lg:text-sm">
                 <span>
-                  {rockets.length} {rockets.length === 1 ? "lantern" : "lanterns"} in the sky
+                  {displayRockets.length} {displayRockets.length === 1 ? "lantern" : "lanterns"} in the sky
                 </span>
-                {isUnlocked && isOwner && rockets.length > 0 && (
+                {isUnlocked && isOwner && displayRockets.length > 0 && (
                   <>
                     <span className="text-[#a855f7]/60">·</span>
                     <span className="font-semibold text-[#7dd3fc]">
-                      {litCount}/{rockets.length} opened
+                      {litCount}/{displayRockets.length} opened
                     </span>
                   </>
                 )}
+                {(() => {
+                  const evo = getSkyEvolution(displayRockets.length);
+                  const tooltip = evo.wishesToNext
+                    ? `${evo.tagline} · ${evo.wishesToNext} more ${evo.wishesToNext === 1 ? "wish" : "wishes"} to reach ${evo.nextStageName}`
+                    : evo.tagline;
+                  return (
+                    <span
+                      title={tooltip}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide backdrop-blur-sm transition-colors duration-700 ${evo.badgeClass}`}
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0" style={{ color: evo.accentColor }} aria-hidden="true" />
+                      {evo.name}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
 
@@ -916,7 +946,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           className="relative mt-2 min-h-[280px] flex-1 sm:min-h-[320px] lg:min-h-[300px]"
           aria-label="New Year firework sky"
         >
-          {rockets.length === 0 ? (
+          {displayRockets.length === 0 ? (
             <div className="flex h-full min-h-[280px] flex-col items-center justify-center px-6 text-center">
               <div className="animate-glow-pulse rounded-full border border-[#a855f7]/40 bg-[#140e38]/75 p-4">
                 <Sparkles className="h-7 w-7 text-[#7dd3fc]" />
