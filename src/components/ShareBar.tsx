@@ -183,7 +183,7 @@ export function ShareBar({ skyName, shareUrl, shareCode, compact = false }: Shar
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8f95bf] transition hover:text-[#7dd3fc]"
+            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-[#8f95bf] transition hover:text-[#7dd3fc] active:scale-95"
           >
             {copiedLink ? (
               <>

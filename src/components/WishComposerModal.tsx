@@ -127,7 +127,7 @@ export function WishComposerModal({
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#02010a]/78 backdrop-blur-md sm:items-center sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#02010a]/80 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="composer-title"
@@ -148,10 +148,10 @@ export function WishComposerModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#a855f7]/25 bg-white/5 text-[#c8cbe8] transition hover:border-[#38bdf8]/60 hover:bg-white/12 hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#a855f7]/35 bg-[#120d36]/85 text-[#dce0f5] transition hover:border-[#38bdf8]/70 hover:bg-[#1f1754] hover:text-white active:scale-95"
             aria-label="Close composer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -186,7 +186,7 @@ export function WishComposerModal({
               onClick={() =>
                 previewRef.current?.launchBurst({ x: 0.68, y: 0.5, color, shape, scale: 0.72 })
               }
-              className="btn-ghost-glow absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#e0f2fe]"
+              className="btn-ghost-glow absolute right-2.5 top-2.5 z-20 inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-[#e0f2fe]"
             >
               <Sparkles className="h-3 w-3 text-[#38bdf8]" />
               Replay

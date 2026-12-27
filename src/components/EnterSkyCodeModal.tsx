@@ -145,7 +145,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#02010a]/80 backdrop-blur-md sm:items-center sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#02010a]/80 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="enter-code-title"
@@ -153,27 +153,30 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
         if (e.target === e.currentTarget && !checking) onClose();
       }}
     >
-      <div className="animate-sheet-up glass-panel safe-pb relative w-full max-w-md overflow-hidden rounded-t-3xl border-[#a855f7]/35 border-b-0 p-6 sm:rounded-3xl sm:border-b sm:p-7">
-        {/* Top ambient glow */}
+      <div className="animate-sheet-up glass-panel safe-pb relative max-h-[92dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl border-[#a855f7]/35 border-b-0 p-6 sm:rounded-3xl sm:border-b sm:p-7">
+        {/* Lightweight zero-blur radial top ambient glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+          className="pointer-events-none absolute -top-24 left-1/2 h-48 w-80 -translate-x-1/2 rounded-full opacity-45"
           style={{
-            background: "radial-gradient(ellipse, rgba(56,189,248,0.6), rgba(168,85,247,0.45), transparent 72%)",
+            background: "radial-gradient(ellipse, rgba(56,189,248,0.48), rgba(168,85,247,0.32) 45%, transparent 72%)",
           }}
         />
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           disabled={checking}
-          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#a855f7]/25 bg-white/5 text-[#c8cbe8] transition hover:border-[#38bdf8]/60 hover:bg-white/12 hover:text-white"
+          className="absolute right-3.5 top-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#a855f7]/35 bg-[#120d36]/85 text-[#dce0f5] transition hover:border-[#38bdf8]/70 hover:bg-[#1f1754] hover:text-white active:scale-95"
           aria-label="Close code dialog"
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
 
-        <div className="relative flex flex-col items-center text-center">
+        <div className="relative z-10 flex flex-col items-center text-center">
           <div className="animate-glow-pulse flex h-12 w-12 items-center justify-center rounded-2xl border border-[#a855f7]/45 bg-gradient-to-br from-[#a855f7]/25 to-[#38bdf8]/20 text-[#bae6fd]">
             <KeyRound className="h-5 w-5" />
           </div>
@@ -188,7 +191,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="relative mt-6 space-y-5">
+        <form onSubmit={handleSubmit} className="relative z-10 mt-6 space-y-5">
           <div className="flex items-center justify-center gap-3 sm:gap-3.5">
             {digits.map((digit, index) => (
               <input

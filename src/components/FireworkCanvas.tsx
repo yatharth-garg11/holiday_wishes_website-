@@ -243,6 +243,9 @@ export const FireworkCanvas = forwardRef<FireworkCanvasHandle, FireworkCanvasPro
     const triggerInternalBurst = useCallback(
       (cx: number, cy: number, color: FireworkColor, shape: FireworkShape, scale = 1) => {
         const palette = COLOR_MAP[color];
+        if (flashesRef.current.length >= 3) {
+          flashesRef.current.shift();
+        }
         flashesRef.current.push({
           x: cx,
           y: cy,

@@ -384,7 +384,7 @@ export default function DashboardPage() {
                       key={sky.id}
                       className="glass-panel glass-card-interactive space-y-3.5 rounded-2xl p-4 sm:p-5"
                     >
-                      <div className="relative flex items-start justify-between gap-3">
+                      <div className="relative z-10 flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="truncate font-display text-lg font-semibold text-[#f4f2ff]">
                             {sky.name}
@@ -396,7 +396,7 @@ export default function DashboardPage() {
                         <div className="flex shrink-0 items-center gap-1.5">
                           <Link
                             href={`/s/${sky.id}`}
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 py-1.5 text-xs font-semibold text-[#e0f2fe] transition hover:border-[#38bdf8]/75 hover:bg-[#38bdf8]/25 hover:shadow-[0_0_16px_rgba(56,189,248,0.28)]"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 py-1.5 text-xs font-semibold text-[#e0f2fe] transition hover:border-[#38bdf8]/75 hover:bg-[#38bdf8]/25 hover:shadow-[0_0_16px_rgba(56,189,248,0.28)]"
                           >
                             Open
                             <ExternalLink className="h-3 w-3" />
@@ -404,7 +404,7 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => void handleDeleteSky(sky)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-400/25 bg-rose-500/12 text-rose-200 transition hover:bg-rose-500/22"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-400/25 bg-rose-500/12 text-rose-200 transition hover:bg-rose-500/22 active:scale-95"
                             aria-label={`Delete ${sky.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

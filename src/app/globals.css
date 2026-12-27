@@ -33,6 +33,17 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Rock-solid GPU-composited fixed background layer for mobile browsers.
  * Uses 100lvh so expanding/collapsing address bars never resize, jump,
  * or flicker the background image, overlays, or canvas during scroll. */
@@ -514,17 +525,39 @@ body {
 .glass-panel {
   background: linear-gradient(
     165deg,
-    rgba(22, 16, 56, 0.78) 0%,
-    rgba(9, 7, 28, 0.88) 60%,
-    rgba(7, 14, 38, 0.86) 100%
+    rgba(22, 16, 56, 0.84) 0%,
+    rgba(9, 7, 28, 0.92) 60%,
+    rgba(7, 14, 38, 0.9) 100%
   );
   border: 1px solid rgba(168, 85, 247, 0.24);
   box-shadow:
     0 18px 46px rgba(0, 0, 0, 0.52),
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 0 28px rgba(124, 58, 237, 0.08);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@media (min-width: 768px) {
+  .glass-panel {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
+@keyframes emblemBurstRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.animate-emblem-burst {
+  animation: emblemBurstRing 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .glass-card-interactive {

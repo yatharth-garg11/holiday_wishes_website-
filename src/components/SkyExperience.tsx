@@ -334,8 +334,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop festiveGlow={isUnlocked} />
 
-      {/* Full-screen firework burst canvas */}
-      <div className="bg-layer-fixed z-20">
+      {/* Full-screen firework burst canvas (floats visually above dimmed backdrop when replaying a wish; pointer-events-none always) */}
+      <div className={`bg-layer-fixed ${selectedRocket ? "z-[55]" : "z-20"}`}>
         <FireworkCanvas ref={canvasRef} />
       </div>
 
@@ -400,10 +400,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               <button
                 type="button"
                 onClick={() => setShareOpen(false)}
-                className="rounded-full p-1 text-[#a4a9cc] transition hover:bg-white/10 hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#a855f7]/25 bg-white/5 text-[#c8cbe8] transition hover:border-[#38bdf8]/60 hover:bg-white/12 hover:text-white active:scale-95"
                 aria-label="Close share panel"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
             <ShareBar skyName={sky.name} shareUrl={shareUrl} shareCode={sky.shareCode} />
@@ -488,7 +488,11 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                   <div
                     key={rocket.id}
                     className={`absolute flex flex-col items-center ${
-                      isLaunching ? "animate-rocket-launch z-30" : "animate-rocket-sway z-10 hover:z-20"
+                      isLaunching
+                        ? "animate-rocket-launch z-30"
+                        : menuOpen
+                          ? "animate-rocket-sway z-40"
+                          : "animate-rocket-sway z-10 hover:z-20"
                     }`}
                     style={
                       {
@@ -552,7 +556,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
                     {/* Owner quick-moderation popover for unlit sealed rockets */}
                     {menuOpen && (
-                      <div className="animate-sheet-up glass-panel mt-1.5 flex items-center gap-1 rounded-full border-[#a855f7]/40 px-2 py-1 shadow-xl">
+                      <div className="animate-sheet-up glass-panel relative z-40 mt-1.5 flex items-center gap-1.5 rounded-full border-[#a855f7]/45 px-2.5 py-1.5 shadow-xl">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -560,10 +564,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                             setReportTarget(rocket);
                             setOwnerMenuRocketId(null);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-400/18"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-400/18 active:scale-95"
                           aria-label={`Report ${rocket.nickname}'s rocket`}
                         >
-                          <Flag className="h-2.5 w-2.5" />
+                          <Flag className="h-3 w-3" />
                           Report
                         </button>
                         <button
@@ -573,10 +577,10 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                             setDeleteTarget(rocket);
                             setOwnerMenuRocketId(null);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-rose-200 transition hover:bg-rose-400/18"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-400/18 active:scale-95"
                           aria-label={`Delete ${rocket.nickname}'s rocket`}
                         >
-                          <Trash2 className="h-2.5 w-2.5" />
+                          <Trash2 className="h-3 w-3" />
                           Delete
                         </button>
                       </div>
@@ -592,7 +596,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     type="button"
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                     disabled={safePage === 0}
-                    className="btn-ghost-glow absolute left-0 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25 sm:h-11 sm:w-11"
+                    className="btn-ghost-glow absolute left-0 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25"
                     aria-label="Previous rockets page"
                   >
                     <ChevronLeft className="h-5 w-5" />
@@ -601,7 +605,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     type="button"
                     onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                     disabled={safePage >= totalPages - 1}
-                    className="btn-ghost-glow absolute right-0 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25 sm:h-11 sm:w-11"
+                    className="btn-ghost-glow absolute right-0 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25"
                     aria-label="Next rockets page"
                   >
                     <ChevronRight className="h-5 w-5" />
@@ -729,11 +733,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           setRevealedWish(null);
         }}
         onReplayBurst={(rocket) => {
-          const idx = Math.max(
-            0,
-            visibleRockets.findIndex((r) => r.id === rocket.id)
-          );
-          triggerBurstForSlot(rocket, idx);
+          canvasRef.current?.launchBurst({
+            x: 0.22 + Math.random() * 0.56,
+            y: 0.14 + Math.random() * 0.14,
+            color: rocket.color,
+            shape: rocket.shape,
+            scale: 1.0,
+          });
         }}
         onDelete={(rocket) => setDeleteTarget(rocket)}
         onReport={(rocket) => setReportTarget(rocket)}
