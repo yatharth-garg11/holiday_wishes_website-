@@ -22,6 +22,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { ShareBar } from "@/components/ShareBar";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
+import { upsertUserProfile } from "@/lib/adminRepository";
 import { MAX_SKY_NAME_LENGTH } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
@@ -73,6 +74,8 @@ export default function DashboardPage() {
       if (!nextUser) {
         setSkies([]);
       } else {
+        // Record/refresh user registration metadata (non-blocking)
+        void upsertUserProfile(nextUser).catch(() => undefined);
         setLoadingSkies(true);
         fetchOwnerSkies(nextUser.uid)
           .then((list) => setSkies(list))

@@ -89,3 +89,56 @@ export interface ShapeOption {
   label: string;
   description: string;
 }
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  createdAtMs: number;
+  lastLoginAtMs: number;
+}
+
+export interface DailyMetricPoint {
+  /** YYYY-MM-DD in IST. */
+  dateKey: string;
+  /** Short readable label e.g. "Dec 27". */
+  label: string;
+  registrations: number;
+  skies: number;
+  wishes: number;
+}
+
+export type ActivityType = "registration" | "sky" | "wish";
+
+export interface ActivityEvent {
+  id: string;
+  type: ActivityType;
+  title: string;
+  subtitle: string;
+  timestampMs: number;
+  color?: FireworkColor;
+}
+
+export interface TopSkySummary {
+  id: string;
+  name: string;
+  shareCode?: string;
+  wishCount: number;
+  createdAtMs: number;
+}
+
+export interface AdminDashboardData {
+  totalUsers: number;
+  totalSkies: number;
+  totalWishes: number;
+  usersToday: number;
+  skiesToday: number;
+  wishesToday: number;
+  dailyMetrics: DailyMetricPoint[];
+  recentUsers: Array<UserProfile & { skyCount: number }>;
+  recentActivity: ActivityEvent[];
+  topSkies: TopSkySummary[];
+  warnings: string[];
+  fetchedAtMs: number;
+}

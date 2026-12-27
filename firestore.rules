@@ -19,6 +19,11 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     function isValidColor(color) {
       return color in [
         'gold',
@@ -64,6 +69,8 @@ service cloud.firestore {
 
       // Prevent listing/enumerating other people's skies.
       allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      // Website owner-only admin dashboard may list all skies.
+      allow list: if isAdmin();
 
       allow create: if isNonAnonymousUser()
         && skyId.size() >= 16
@@ -259,6 +266,73 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow read, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Website Owner Admins (manage UIDs ONLY in Firebase Console)
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      // Users can only check whether their own UID is an admin.
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      // Completely immutable from clients — cannot list or self-promote.
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Registered Users (profile metadata for owner admin analytics)
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isNonAnonymousUser()
+        && isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'createdAt',
+          'lastLoginAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 500
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastLoginAt == request.time;
+
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'createdAt',
+          'lastLoginAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 500
+        && request.resource.data.lastLoginAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Admin collection-group access to public rocket metadata only
+    // (NEVER grants read access to private /wishes documents)
+    // ------------------------------------------------------------------
+    match /{path=**}/rockets/{rocketId} {
+      allow get, list: if isAdmin();
     }
 
     // Default deny everything else.

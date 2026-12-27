@@ -64,6 +64,34 @@ test("Firestore rules allow 4-digit skyCodes lookup without listing", () => {
   assert.match(codesBlock, /allow\s+delete:\s*if\s+isOwner\(resource\.data\.ownerUid\);/);
 });
 
+test("Firestore rules lock /admins collection against client tampering and listing", () => {
+  const adminsStart = rulesText.indexOf("match /admins/{uid}");
+  const usersStart = rulesText.indexOf("match /users/{uid}");
+  assert.ok(adminsStart > 0 && usersStart > adminsStart, "Expected /admins/{uid} block");
+  const adminsBlock = rulesText.slice(adminsStart, usersStart);
+  assert.match(adminsBlock, /allow\s+get:\s*if\s+isSignedIn\(\)\s*&&\s*request\.auth\.uid\s*==\s*uid;/);
+  assert.match(adminsBlock, /allow\s+list,\s*create,\s*update,\s*delete:\s*if\s+false;/);
+});
+
+test("Firestore rules restrict /users listing to admins and prevent createdAt tampering", () => {
+  const usersStart = rulesText.indexOf("match /users/{uid}");
+  const cgStart = rulesText.indexOf("match /{path=**}/rockets/{rocketId}");
+  assert.ok(usersStart > 0 && cgStart > usersStart, "Expected /users/{uid} block");
+  const usersBlock = rulesText.slice(usersStart, cgStart);
+  assert.match(usersBlock, /allow\s+list:\s*if\s+isAdmin\(\);/);
+  assert.match(usersBlock, /allow\s+get:\s*if\s+isOwner\(uid\)\s*\|\|\s*isAdmin\(\);/);
+  assert.match(usersBlock, /request\.resource\.data\.createdAt\s*==\s*resource\.data\.createdAt/);
+});
+
+test("Firestore rules enforce admin-only collectionGroup rockets without exposing wishes", () => {
+  const cgStart = rulesText.indexOf("match /{path=**}/rockets/{rocketId}");
+  const catchAllStart = rulesText.indexOf("match /{document=**}");
+  assert.ok(cgStart > 0 && catchAllStart > cgStart, "Expected rockets collectionGroup block");
+  const cgBlock = rulesText.slice(cgStart, catchAllStart);
+  assert.match(cgBlock, /allow\s+get,\s*list:\s*if\s+isAdmin\(\);/);
+  assert.ok(!cgBlock.includes("wishes"), "Must NEVER expose private wishes to collectionGroup");
+});
+
 test("Firestore rules enforce default deny catch-all", () => {
   assert.match(rulesText, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;\s*\}/);
 });
