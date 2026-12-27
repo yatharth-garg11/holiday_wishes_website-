@@ -1,4 +1,5 @@
 import React from "react";
+import { GoldenStringLights } from "./GoldenStringLights";
 
 /**
  * Deterministic star catalog so server and client render identical star positions
@@ -102,6 +103,56 @@ export function SkyBackdrop({ festiveGlow = false, finaleIntensity = 0 }: SkyBac
             "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.8) 38%, transparent 88%)",
         }}
       />
+
+      {/* Subtle static aurora borealis curtain sweeping gently across the night sky */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[62vh] min-h-[360px] overflow-hidden"
+        style={{
+          opacity: Math.max(0.25, 0.58 - clamped * 0.25),
+          maskImage:
+            "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.55) 70%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.55) 70%, transparent 100%)",
+        }}
+      >
+        <svg
+          viewBox="0 0 1440 520"
+          preserveAspectRatio="xMidYMin slice"
+          className="h-full w-full"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="staticAuroraCurtainA" x1="0" y1="0" x2="1440" y2="260" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
+              <stop offset="22%" stopColor="#2DD4BF" stopOpacity="0.28" />
+              <stop offset="48%" stopColor="#38BDF8" stopOpacity="0.24" />
+              <stop offset="72%" stopColor="#A855F7" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#7C3AED" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="staticAuroraCurtainB" x1="120" y1="80" x2="1320" y2="380" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#A855F7" stopOpacity="0" />
+              <stop offset="30%" stopColor={festiveGlow ? "#F5D076" : "#818CF8"} stopOpacity={festiveGlow ? "0.22" : "0.2"} />
+              <stop offset="56%" stopColor="#2DD4BF" stopOpacity="0.24" />
+              <stop offset="80%" stopColor="#38BDF8" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+            </linearGradient>
+            <filter id="staticAuroraBlur" x="-10%" y="-20%" width="120%" height="140%">
+              <feGaussianBlur stdDeviation="28" />
+            </filter>
+          </defs>
+          <g filter="url(#staticAuroraBlur)">
+            <path
+              d="M-60 220 C 180 70, 420 260, 720 130 C 1020 10, 1240 210, 1500 95 L 1500 280 C 1220 355, 980 185, 700 315 C 420 430, 180 245, -60 355 Z"
+              fill="url(#staticAuroraCurtainA)"
+            />
+            <path
+              d="M-40 160 C 240 290, 520 55, 860 195 C 1140 305, 1300 130, 1490 190 L 1490 325 C 1260 265, 1080 415, 800 320 C 500 215, 220 390, -40 295 Z"
+              fill="url(#staticAuroraCurtainB)"
+            />
+          </g>
+        </svg>
+      </div>
 
       {/* Drifting top-center violet/electric-blue aurora (kissed with champagne gold at midnight) */}
       <div
@@ -212,6 +263,8 @@ export function SkyBackdrop({ festiveGlow = false, finaleIntensity = 0 }: SkyBac
           fillOpacity="0.92"
         />
       </svg>
+      {/* Delicate golden string light hangings across the top edge */}
+      <GoldenStringLights dimAmount={clamped} />
     </div>
   );
 }
