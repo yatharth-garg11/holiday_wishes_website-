@@ -151,3 +151,34 @@ test("Firestore rules enforce admin-only collectionGroup moderation for rockets 
 test("Firestore rules enforce default deny catch-all", () => {
   assert.match(rulesText, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;\s*\}/);
 });
+
+test("Firestore rules block rocket and wish creation after midnight using server request.time", () => {
+  const rocketsStart = rulesText.indexOf("match /rockets/{rocketId}");
+  const wishesStart = rulesText.indexOf("match /wishes/{rocketId}");
+  const skyCodesStart = rulesText.indexOf("match /skyCodes/{code}");
+
+  const rocketsBlock = rulesText.slice(rocketsStart, wishesStart);
+  const wishesBlock = rulesText.slice(wishesStart, skyCodesStart);
+
+  assert.match(rocketsBlock, /allow\s+create:[\s\S]*?request\.time\s*<\s*getSky\(skyId\)\.unlockAt/);
+  assert.match(wishesBlock, /allow\s+create:[\s\S]*?request\.time\s*<\s*getSky\(skyId\)\.unlockAt/);
+});
+
+test("Incremental rocket sync reads public metadata only and never queries private wishes", () => {
+  const repoText = fs.readFileSync(path.join(rootDir, "src/lib/repository.ts"), "utf8");
+  const fnStart = repoText.indexOf("export async function fetchNewRocketsSince");
+  const fnEnd = repoText.indexOf("export async function submitWish");
+  assert.ok(fnStart > 0 && fnEnd > fnStart, "Expected fetchNewRocketsSince in repository.ts");
+
+  const fnBody = repoText.slice(fnStart, fnEnd);
+  assert.match(fnBody, /"rockets"/);
+  assert.ok(!fnBody.includes('"wishes"'), "Incremental sync must NEVER query private wishes");
+  assert.match(fnBody, /where\("createdAt",\s*">"/);
+  assert.match(fnBody, /limit\(MAX_ROCKETS_PER_SKY\)/);
+
+  const submitStart = fnEnd;
+  const submitEnd = repoText.indexOf("export async function revealWish");
+  const submitBody = repoText.slice(submitStart, submitEnd);
+  assert.match(submitBody, /permission-denied/);
+  assert.match(submitBody, /WISHES_CLOSED_MESSAGE/);
+});

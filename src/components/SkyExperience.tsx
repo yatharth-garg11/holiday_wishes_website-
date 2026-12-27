@@ -11,7 +11,7 @@ import {
   Flag,
   Lock,
   MessageCircle,
-  Plus,
+  RefreshCw,
   Share2,
   Sparkles,
   Trash2,
@@ -25,11 +25,15 @@ import {
   ROCKETS_PER_PAGE,
   ROCKETS_PER_PAGE_MOBILE,
   ROCKETS_PER_PAGE_TABLET,
+  WISH_SYNC_INTERVAL_MS,
+  WISHES_CLOSED_MESSAGE,
 } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import {
   deleteRocketAndWish,
+  DEMO_STORE_KEY,
+  fetchNewRocketsSince,
   fetchSkyAndRockets,
   isDemoSkyId,
   reportRocketWish,
@@ -157,6 +161,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
   const canvasRef = useRef<FireworkCanvasHandle | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const syncCursorMsRef = useRef<number>(0);
+  const syncInFlightRef = useRef(false);
+  const syncTimerRef = useRef<number | null>(null);
+  const finalSyncDoneRef = useRef(false);
+  const prevUnlockedRef = useRef<boolean | null>(null);
+  const [syncingRockets, setSyncingRockets] = useState(false);
+  const [syncError, setSyncError] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const isDemo = isDemoSkyId(skyId) || Boolean(sky?.isDemo);
 
@@ -224,9 +235,16 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           setSky(null);
           setRockets([]);
         } else {
+          const alreadyUnlocked = Date.now() >= result.sky.unlockAtMs;
           setSky(result.sky);
           setRockets(result.rockets);
-          setClockUnlocked(Date.now() >= result.sky.unlockAtMs);
+          setClockUnlocked(alreadyUnlocked);
+          syncCursorMsRef.current = result.rockets.reduce(
+            (max, r) => (r.createdAtMs > max ? r.createdAtMs : max),
+            0
+          );
+          finalSyncDoneRef.current = alreadyUnlocked;
+          prevUnlockedRef.current = alreadyUnlocked;
         }
       })
       .catch(() => {
@@ -314,11 +332,15 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         const sec = Math.ceil(remainingMs / 1000);
         setMidnightSecondsLeft(sec);
         setMidnightPhase("countdown");
-      } else if (remainingMs <= 0 && !midnightTriggeredRef.current && midnightPhase === "countdown") {
-        midnightTriggeredRef.current = true;
-        setClockUnlocked(true);
-        setMidnightPhase("celebration");
-        launchGrandFinale();
+      } else if (remainingMs <= 0) {
+        if (!midnightTriggeredRef.current && midnightPhase === "countdown") {
+          midnightTriggeredRef.current = true;
+          setClockUnlocked(true);
+          setMidnightPhase("celebration");
+          launchGrandFinale();
+        } else {
+          setClockUnlocked(true);
+        }
       }
     };
     const interval = window.setInterval(tick, 200);
@@ -536,8 +558,8 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       }
       return;
     }
-    const targetPage = Math.floor(nextIdx / ROCKETS_PER_PAGE);
-    const slotOnPage = nextIdx % ROCKETS_PER_PAGE;
+    const targetPage = Math.floor(nextIdx / rocketsPerPage);
+    const slotOnPage = nextIdx % rocketsPerPage;
     const target = rockets[nextIdx];
     setPage(targetPage);
     window.setTimeout(() => {
@@ -547,35 +569,156 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
   const handleSubmitWish = async (input: CreateWishInput) => {
     if (!sky) return;
-    const { rocket } = await submitWish(sky, input);
-    setRockets((prev) => [rocket, ...prev]);
-    setPage(0);
+    if (isUnlocked) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    try {
+      const { rocket } = await submitWish(sky, input, { demoUnlocked: demoMidnight });
+      setRockets((prev) => [rocket, ...prev]);
+      setPage(0);
 
-    // Remember visitor nickname locally for personalized returning greetings (zero extra DB reads)
-    const cleanName = sanitizeVisitorName(input.nickname);
-    if (cleanName) {
-      const nextCount = visitorSentCount + 1;
-      setVisitorName(cleanName);
-      setVisitorSentCount(nextCount);
-      try {
-        window.localStorage.setItem(
-          `mw_visitor_${skyId}`,
-          JSON.stringify({ name: cleanName, sentCount: nextCount } satisfies StoredVisitor)
-        );
-      } catch {
-        // Ignore storage quota errors.
+      // Remember visitor nickname locally for personalized returning greetings (zero extra DB reads)
+      const cleanName = sanitizeVisitorName(input.nickname);
+      if (cleanName) {
+        const nextCount = visitorSentCount + 1;
+        setVisitorName(cleanName);
+        setVisitorSentCount(nextCount);
+        try {
+          window.localStorage.setItem(
+            `mw_visitor_${skyId}`,
+            JSON.stringify({ name: cleanName, sentCount: nextCount } satisfies StoredVisitor)
+          );
+        } catch {
+          // Ignore storage quota errors.
+        }
       }
+
+      canvasRef.current?.launchBurst({
+        x: 0.5,
+        y: 0.28,
+        color: rocket.color,
+        shape: rocket.shape,
+        scale: 1.05,
+      });
+      showToast(`Your lantern is sealed in ${sky.name} until midnight!`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (!isDemo && msg.toLowerCase().includes("closed")) {
+        setClockUnlocked(true);
+      }
+      throw err;
+    }
+  };
+
+  // Incremental public-metadata sync (never fetches private wish text before midnight)
+  const performIncrementalSync = useCallback(
+    async (opts?: { manual?: boolean; isFinal?: boolean }) => {
+      if (!sky || syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      if (opts?.manual) setSyncingRockets(true);
+      setSyncError(false);
+
+      try {
+        const incoming = await fetchNewRocketsSince(sky, syncCursorMsRef.current);
+        // Advance cursor strictly using server-returned timestamps (never local clock)
+        let nextMax = syncCursorMsRef.current;
+        for (const r of incoming) {
+          if (r.createdAtMs > nextMax) nextMax = r.createdAtMs;
+        }
+        syncCursorMsRef.current = nextMax;
+
+        let addedCount = 0;
+        setRockets((prev) => {
+          const existingIds = new Set(prev.map((r) => r.id));
+          const newcomers = incoming.filter((r) => !existingIds.has(r.id));
+          if (newcomers.length === 0) return prev;
+          addedCount = newcomers.length;
+          // Append newcomers to preserve existing lantern positions, lit status & pagination
+          return [...prev, ...newcomers];
+        });
+
+        if (addedCount > 0) {
+          showToast(
+            `${addedCount} new lantern ${addedCount === 1 ? "wish" : "wishes"} floated into the sky!`
+          );
+        } else if (opts?.manual) {
+          showToast("Sky is up to date.");
+        }
+
+        if (opts?.isFinal) {
+          finalSyncDoneRef.current = true;
+        }
+      } catch {
+        setSyncError(true);
+        if (opts?.manual) {
+          showToast("Could not refresh right now. Please try again.");
+        }
+      } finally {
+        syncInFlightRef.current = false;
+        if (opts?.manual) setSyncingRockets(false);
+      }
+    },
+    [sky, showToast]
+  );
+
+  // Periodic 45s polling while tab is visible & submissions are open
+  useEffect(() => {
+    if (!sky) return;
+
+    const stopTimer = () => {
+      if (syncTimerRef.current !== null) {
+        window.clearInterval(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+    };
+
+    const startTimer = () => {
+      stopTimer();
+      if (isDemo || finalSyncDoneRef.current || isUnlocked || document.hidden) return;
+      syncTimerRef.current = window.setInterval(() => {
+        if (!document.hidden && !finalSyncDoneRef.current) {
+          void performIncrementalSync();
+        }
+      }, WISH_SYNC_INTERVAL_MS);
+    };
+
+    // Perform one final sync when a sky transitions live from locked -> unlocked
+    if (prevUnlockedRef.current === false && isUnlocked && !finalSyncDoneRef.current) {
+      stopTimer();
+      void performIncrementalSync({ isFinal: true });
+    }
+    prevUnlockedRef.current = isUnlocked;
+
+    if (isUnlocked && finalSyncDoneRef.current) {
+      stopTimer();
+      return;
     }
 
-    canvasRef.current?.launchBurst({
-      x: 0.5,
-      y: 0.28,
-      color: rocket.color,
-      shape: rocket.shape,
-      scale: 1.05,
-    });
-    showToast(`Your lantern is sealed in ${sky.name} until midnight!`);
-  };
+    startTimer();
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopTimer();
+      } else if (!finalSyncDoneRef.current && !isUnlocked && !isDemo) {
+        void performIncrementalSync();
+        startTimer();
+      }
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (isDemo && e.key === DEMO_STORE_KEY) {
+        void performIncrementalSync();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      stopTimer();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [sky, isDemo, isUnlocked, performIncrementalSync]);
 
   const handleDeleteRocket = async (rocket: Rocket) => {
     if (!sky) return;
@@ -871,6 +1014,20 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     </span>
                   );
                 })()}
+                <button
+                  type="button"
+                  onClick={() => void performIncrementalSync({ manual: true })}
+                  disabled={syncingRockets}
+                  title={syncError ? "Sync failed — tap to retry" : "Check for new wishes"}
+                  aria-label="Check for new wishes"
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-sm transition active:scale-95 disabled:opacity-50 ${
+                    syncError
+                      ? "border-amber-300/55 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                      : "border-white/15 bg-[#0a0822]/70 text-[#b8bee0] hover:border-[#38bdf8]/60 hover:text-[#e0f2fe]"
+                  }`}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingRockets ? "animate-spin" : ""}`} />
+                </button>
               </div>
             </div>
 
@@ -937,9 +1094,9 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
           </div>
 
           {/* Primary Action CTA placed cleanly ABOVE the aurora & lanterns — zero scroll, zero overlap */}
-          <div className="mx-auto mt-3.5 flex w-full max-w-md items-center justify-center gap-2.5 sm:max-w-lg">
-            {isUnlocked && isOwner ? (
-              <>
+          <div className="mx-auto mt-3.5 flex w-full max-w-md flex-wrap items-center justify-center gap-2.5 sm:max-w-lg">
+            {isUnlocked ? (
+              isOwner ? (
                 <button
                   type="button"
                   onClick={handleBurstNext}
@@ -950,15 +1107,15 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     ? `Burst Next Wish (${rockets.length - litCount} left)`
                     : "Replay a Firework"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setComposerOpen(true)}
-                  className="btn-ghost-glow inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl text-[#e0f2fe]"
-                  aria-label="Add your own wish"
+              ) : (
+                <div
+                  role="status"
+                  className="glass-panel inline-flex items-center gap-2 rounded-2xl border-[#fde68a]/45 bg-[#1e160d]/70 px-5 py-3 text-center text-sm font-semibold text-[#fef3c7] shadow-[0_0_24px_rgba(245,208,118,0.18)]"
                 >
-                  <Plus className="h-5 w-5" />
-                </button>
-              </>
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
+                  <span>{WISHES_CLOSED_MESSAGE}</span>
+                </div>
+              )
             ) : (
               <>
                 <button
@@ -1195,6 +1352,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       <WishComposerModal
         open={composerOpen}
         sky={sky}
+        isClosed={isUnlocked}
         onClose={() => setComposerOpen(false)}
         onSubmitWish={handleSubmitWish}
       />

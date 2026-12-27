@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   orderBy,
   query,
   serverTimestamp,
@@ -12,6 +13,7 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
+import { MAX_ROCKETS_PER_SKY, WISHES_CLOSED_MESSAGE } from "./constants";
 import { getFirebaseServices } from "./firebase/client";
 import { isFirebaseConfigured } from "./firebase/config";
 import { createInitialDemoData, DEMO_SKY_CODE, DEMO_SKY_ID } from "./mockData";
@@ -19,7 +21,7 @@ import { getMidnightUtcMs, getNextNewYear } from "./time";
 import type { CreateWishInput, FireworkColor, FireworkShape, Rocket, Sky, Wish } from "./types";
 import { generateRocketId, generateSkyCode, generateSkyId, skyCodeSchema } from "./validation";
 
-const DEMO_STORE_KEY = "mw_demo_state_v1";
+export const DEMO_STORE_KEY = "mw_demo_state_v1";
 
 interface DemoState {
   sky: Sky;
@@ -158,7 +160,19 @@ export async function createSkyRecord(params: {
     ownerUid: params.ownerUid,
     createdAt: serverTimestamp(),
   });
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (code === "permission-denied" || msg.includes("permission")) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    throw err;
+  }
 
   return {
     id: skyId,
@@ -240,15 +254,53 @@ export async function fetchSkyAndRockets(skyId: string): Promise<{
   return { sky, rockets };
 }
 
+/**
+ * Incremental fetch of PUBLIC rocket metadata ONLY (never reads private wishes).
+ * Uses a 2s overlap window when `sinceCreatedAtMs > 0` to guard against clock skew
+ * or concurrent commits — callers deduplicate by `rocket.id`.
+ */
+export async function fetchNewRocketsSince(
+  sky: Sky,
+  sinceCreatedAtMs: number
+): Promise<Rocket[]> {
+  if (sky.isDemo || isDemoSkyId(sky.id)) {
+    const state = loadDemoState();
+    return [...state.rockets].sort((a, b) => a.createdAtMs - b.createdAtMs);
+  }
+
+  const services = getFirebaseServices();
+  if (!services) return [];
+
+  const rocketsCol = collection(services.db, "skies", sky.id, "rockets");
+  const safeCursor = Math.max(0, sinceCreatedAtMs);
+  const q =
+    safeCursor > 0
+      ? query(
+          rocketsCol,
+          where("createdAt", ">", Timestamp.fromMillis(Math.max(0, safeCursor - 2000))),
+          orderBy("createdAt", "desc"),
+          limit(MAX_ROCKETS_PER_SKY)
+        )
+      : query(rocketsCol, orderBy("createdAt", "desc"), limit(MAX_ROCKETS_PER_SKY));
+
+  const snap = await getDocs(q);
+  const fetched = snap.docs.map((d) => mapDocToRocket(sky.id, d.id, d.data()));
+  return fetched.sort((a, b) => a.createdAtMs - b.createdAtMs);
+}
+
 export async function submitWish(
   sky: Sky,
-  input: CreateWishInput
+  input: CreateWishInput,
+  options?: { demoUnlocked?: boolean }
 ): Promise<{ rocket: Rocket }> {
   const rocketId = generateRocketId();
   const slotSeed = Math.floor(Math.random() * 1000);
   const now = Date.now();
 
   if (sky.isDemo || isDemoSkyId(sky.id)) {
+    if (options?.demoUnlocked || now >= sky.unlockAtMs) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
     const state = loadDemoState();
     const rocket: Rocket = {
       id: rocketId,
@@ -321,7 +373,19 @@ export async function submitWish(
     createdAt: serverTimestamp(),
   });
 
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (code === "permission-denied" || msg.includes("permission")) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    throw err;
+  }
 
   return {
     rocket: {
@@ -407,7 +471,19 @@ export async function deleteRocketAndWish(sky: Sky, rocketId: string): Promise<v
   const batch = writeBatch(services.db);
   batch.delete(doc(services.db, "skies", sky.id, "rockets", rocketId));
   batch.delete(doc(services.db, "skies", sky.id, "wishes", rocketId));
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (code === "permission-denied" || msg.includes("permission")) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    throw err;
+  }
 }
 
 export async function reportRocketWish(params: {
@@ -444,7 +520,19 @@ export async function reportRocketWish(params: {
   batch.update(doc(services.db, "skies", sky.id, "rockets", rocketId), {
     reported: true,
   });
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (code === "permission-denied" || msg.includes("permission")) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    throw err;
+  }
 }
 
 export async function deleteSkyRecord(skyId: string, shareCode?: string): Promise<void> {
@@ -454,7 +542,19 @@ export async function deleteSkyRecord(skyId: string, shareCode?: string): Promis
     const batch = writeBatch(services.db);
     batch.delete(doc(services.db, "skies", skyId));
     batch.delete(doc(services.db, "skyCodes", shareCode));
+    try {
     await batch.commit();
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (code === "permission-denied" || msg.includes("permission")) {
+      throw new Error(WISHES_CLOSED_MESSAGE);
+    }
+    throw err;
+  }
     return;
   }
   await deleteDoc(doc(services.db, "skies", skyId));

@@ -8,6 +8,7 @@ import {
   FIREWORK_SHAPES,
   MAX_NICKNAME_LENGTH,
   MAX_WISH_LENGTH,
+  WISHES_CLOSED_MESSAGE,
 } from "@/lib/constants";
 import { getClientCooldownRemainingMs, recordClientPostTimestamp } from "@/lib/rateLimit";
 import { formatUnlockDateLabel } from "@/lib/time";
@@ -19,6 +20,8 @@ import { RocketGlyph, ShapeIcon } from "./RocketArtwork";
 interface WishComposerModalProps {
   open: boolean;
   sky: Sky;
+  /** True when the sky is unlocked (e.g. Demo After 12am toggle or clock hitting zero). */
+  isClosed?: boolean;
   onClose: () => void;
   onSubmitWish: (input: CreateWishInput) => Promise<void>;
 }
@@ -26,6 +29,7 @@ interface WishComposerModalProps {
 export function WishComposerModal({
   open,
   sky,
+  isClosed = false,
   onClose,
   onSubmitWish,
 }: WishComposerModalProps) {
@@ -37,18 +41,23 @@ export function WishComposerModal({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [cooldownSec, setCooldownSec] = useState(0);
+  const [clockClosed, setClockClosed] = useState(false);
+  const [serverClosed, setServerClosed] = useState(false);
   const previewRef = useRef<FireworkCanvasHandle | null>(null);
+
+  const closed = isClosed || clockClosed || serverClosed;
 
   useEffect(() => {
     if (!open) return;
     const tick = () => {
       const rem = getClientCooldownRemainingMs(sky.id);
       setCooldownSec(Math.ceil(rem / 1000));
+      setClockClosed(Date.now() >= sky.unlockAtMs);
     };
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [open, sky.id]);
+  }, [open, sky.id, sky.unlockAtMs]);
 
   // Trigger a satisfying live mini firework burst whenever color or shape changes.
   useEffect(() => {
@@ -83,6 +92,12 @@ export function WishComposerModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (closed || Date.now() >= sky.unlockAtMs) {
+      setClockClosed(true);
+      setError(WISHES_CLOSED_MESSAGE);
+      return;
+    }
 
     if (cooldownSec > 0) {
       setError(`Give the sky a moment — you can send another rocket in ${cooldownSec}s.`);
@@ -119,7 +134,11 @@ export function WishComposerModal({
       setWebsite("");
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not launch your wish. Please try again.");
+      const msg = err instanceof Error ? err.message : "Could not launch your wish. Please try again.";
+      if (msg.toLowerCase().includes("closed")) {
+        setServerClosed(true);
+      }
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -328,19 +347,34 @@ export function WishComposerModal({
             />
           </div>
 
-          {/* Midnight seal reassurance */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#a855f7]/25 bg-[#120d36]/70 px-4 py-3 text-[13px] leading-relaxed text-[#d2d6f0]">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#c084fc]" />
-            <span>
-              Your message is stored separately and sealed until{" "}
-              <strong className="font-semibold text-[#7dd3fc]">
-                {formatUnlockDateLabel(sky.unlockAtMs, sky.timeZone)}
-              </strong>
-              . Nobody—not even the owner—can peek before midnight.
-            </span>
-          </div>
+          {/* Midnight closure notice when midnight arrives while composer is open */}
+          {closed ? (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border border-[#fde68a]/45 bg-[#261b0e]/75 px-4 py-3 text-[13px] leading-relaxed text-[#fef3c7]"
+            >
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#fde68a]" />
+              <div>
+                <p className="font-semibold text-[#fef3c7]">{WISHES_CLOSED_MESSAGE}</p>
+                <p className="mt-0.5 text-[#e6d6a8]">
+                  Midnight has arrived, so new wishes can no longer be submitted to this sky.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#a855f7]/25 bg-[#120d36]/70 px-4 py-3 text-[13px] leading-relaxed text-[#d2d6f0]">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#c084fc]" />
+              <span>
+                Your message is stored separately and sealed until{" "}
+                <strong className="font-semibold text-[#7dd3fc]">
+                  {formatUnlockDateLabel(sky.unlockAtMs, sky.timeZone)}
+                </strong>
+                . Nobody—not even the owner—can peek before midnight.
+              </span>
+            </div>
+          )}
 
-          {error && (
+          {error && !closed && (
             <p
               role="alert"
               className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-sm font-medium text-rose-100"
@@ -349,18 +383,28 @@ export function WishComposerModal({
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting || cooldownSec > 0}
-            className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Send className="h-4 w-4" />
-            {submitting
-              ? "Launching into the sky…"
-              : cooldownSec > 0
-                ? `Ready in ${cooldownSec}s`
-                : "Launch My Firework"}
-          </button>
+          {closed ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-ghost-glow flex min-h-[48px] w-full items-center justify-center rounded-2xl px-5 py-3.5 text-[15px] font-semibold text-[#fef3c7]"
+            >
+              Close &amp; View Sky
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={submitting || cooldownSec > 0}
+              className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" />
+              {submitting
+                ? "Launching into the sky…"
+                : cooldownSec > 0
+                  ? `Ready in ${cooldownSec}s`
+                  : "Launch My Firework"}
+            </button>
+          )}
         </form>
       </div>
     </div>

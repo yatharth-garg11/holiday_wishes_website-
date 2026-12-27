@@ -9,6 +9,9 @@ export const MAX_WISH_LENGTH = 500;
 export const MAX_REPORT_REASON_LENGTH = 300;
 export const MAX_ROCKETS_PER_SKY = 240;
 export const CLIENT_POST_COOLDOWN_MS = 15_000;
+export const WISH_SYNC_INTERVAL_MS = 45_000;
+export const WISHES_CLOSED_MESSAGE =
+  "Wish submissions are now closed. Happy New Year 2027!";
 
 export const FIREWORK_COLORS: ColorOption[] = [
   {
