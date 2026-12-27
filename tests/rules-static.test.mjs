@@ -83,13 +83,17 @@ test("Firestore rules restrict /users listing to admins and prevent createdAt ta
   assert.match(usersBlock, /request\.resource\.data\.createdAt\s*==\s*resource\.data\.createdAt/);
 });
 
-test("Firestore rules enforce admin-only collectionGroup rockets without exposing wishes", () => {
-  const cgStart = rulesText.indexOf("match /{path=**}/rockets/{rocketId}");
+test("Firestore rules enforce admin-only collectionGroup moderation for rockets & wishes", () => {
+  const cgRocketsStart = rulesText.indexOf("match /{path=**}/rockets/{rocketId}");
+  const cgWishesStart = rulesText.indexOf("match /{path=**}/wishes/{rocketId}");
   const catchAllStart = rulesText.indexOf("match /{document=**}");
-  assert.ok(cgStart > 0 && catchAllStart > cgStart, "Expected rockets collectionGroup block");
-  const cgBlock = rulesText.slice(cgStart, catchAllStart);
-  assert.match(cgBlock, /allow\s+get,\s*list:\s*if\s+isAdmin\(\);/);
-  assert.ok(!cgBlock.includes("wishes"), "Must NEVER expose private wishes to collectionGroup");
+  assert.ok(cgRocketsStart > 0 && cgWishesStart > cgRocketsStart && catchAllStart > cgWishesStart);
+
+  const cgRocketsBlock = rulesText.slice(cgRocketsStart, cgWishesStart);
+  assert.match(cgRocketsBlock, /allow\s+get,\s*list,\s*delete:\s*if\s+isAdmin\(\);/);
+
+  const cgWishesBlock = rulesText.slice(cgWishesStart, catchAllStart);
+  assert.match(cgWishesBlock, /allow\s+get,\s*list,\s*delete:\s*if\s+isAdmin\(\);/);
 });
 
 test("Firestore rules enforce default deny catch-all", () => {

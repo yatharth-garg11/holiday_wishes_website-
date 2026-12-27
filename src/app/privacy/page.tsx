@@ -69,14 +69,15 @@ export default function PrivacyPage() {
 
             <section className="rounded-2xl border border-[#a855f7]/15 bg-[#0c0926]/45 p-4 transition hover:border-[#38bdf8]/35">
               <h2 className="font-display text-lg font-semibold text-[#e0f2fe]">
-                2. How the midnight seal works
+                2. How the midnight seal &amp; moderation work
               </h2>
               <p className="mt-2 text-[13px] text-[#b2b7d9]">
-                Public firework appearance data (nickname, color, shape, and launch status)
-                is stored separately from the private wish text. Firestore security rules
-                enforce the midnight lock on the server: nobody—including the sky owner—can
-                read a wish document until the server clock reaches January 1 at 00:00 in
-                the sky owner&apos;s locked time zone.
+                Public lantern appearance data (nickname, color, shape, and launch status)
+                is stored separately from the wish text. Firestore security rules enforce
+                the midnight lock for regular users: sky owners and visitors cannot read a
+                wish document in the app until the server clock reaches January 1 at 00:00
+                IST. Authorized website administrators have restricted moderation access
+                to review messages and remove abusive or harmful content.
               </p>
             </section>
 

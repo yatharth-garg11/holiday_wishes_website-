@@ -328,11 +328,15 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // Admin collection-group access to public rocket metadata only
-    // (NEVER grants read access to private /wishes documents)
+    // Admin collection-group access for safety & abuse moderation
+    // (Regular users & sky owners remain strictly locked until midnight)
     // ------------------------------------------------------------------
     match /{path=**}/rockets/{rocketId} {
-      allow get, list: if isAdmin();
+      allow get, list, delete: if isAdmin();
+    }
+
+    match /{path=**}/wishes/{rocketId} {
+      allow get, list, delete: if isAdmin();
     }
 
     // Default deny everything else.

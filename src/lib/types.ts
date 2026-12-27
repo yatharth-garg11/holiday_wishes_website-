@@ -123,8 +123,28 @@ export interface ActivityEvent {
 export interface TopSkySummary {
   id: string;
   name: string;
+  ownerUid: string;
+  ownerName: string;
+  ownerEmail?: string;
   shareCode?: string;
   wishCount: number;
+  createdAtMs: number;
+}
+
+export interface AdminWishRecord {
+  id: string;
+  skyId: string;
+  skyName: string;
+  skyDeleted: boolean;
+  shareCode?: string;
+  senderNickname: string;
+  recipientUid: string;
+  recipientName: string;
+  recipientEmail?: string;
+  message: string;
+  color: FireworkColor;
+  reported: boolean;
+  lit: boolean;
   createdAtMs: number;
 }
 
@@ -132,6 +152,7 @@ export interface AdminDashboardData {
   totalUsers: number;
   totalSkies: number;
   totalWishes: number;
+  reportedCount: number;
   usersToday: number;
   skiesToday: number;
   wishesToday: number;
@@ -139,6 +160,7 @@ export interface AdminDashboardData {
   recentUsers: Array<UserProfile & { skyCount: number }>;
   recentActivity: ActivityEvent[];
   topSkies: TopSkySummary[];
+  wishes: AdminWishRecord[];
   warnings: string[];
   fetchedAtMs: number;
 }

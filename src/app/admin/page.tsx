@@ -11,16 +11,21 @@ import {
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Check,
   CloudMoon,
   Copy,
+  Flag,
   Flame,
   Lock,
   LogOut,
+  MessageSquareWarning,
   RefreshCw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -28,12 +33,17 @@ import { ActivityOverviewChart, DailyRegistrationsChart } from "@/components/Adm
 import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
-import { checkIsAdmin, fetchAdminDashboardData } from "@/lib/adminRepository";
+import {
+  checkIsAdmin,
+  deleteWishAsAdmin,
+  fetchAdminDashboardData,
+  upsertUserProfile,
+} from "@/lib/adminRepository";
 import { COLOR_MAP } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { formatRelativeTime } from "@/lib/time";
-import type { ActivityType, AdminDashboardData } from "@/lib/types";
+import type { ActivityType, AdminDashboardData, AdminWishRecord } from "@/lib/types";
 
 type ActivityFilter = "all" | ActivityType;
 
@@ -67,6 +77,9 @@ export default function AdminDashboardPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
+  const [wishSearch, setWishSearch] = useState("");
+  const [reportedOnly, setReportedOnly] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [copiedUid, setCopiedUid] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
@@ -103,6 +116,8 @@ export default function AdminDashboardPage() {
       const allowed = await checkIsAdmin(nextUser.uid);
       setIsAdmin(allowed);
       if (allowed) {
+        // Ensure the owner's own profile is recorded so skies they created resolve cleanly.
+        await upsertUserProfile(nextUser).catch(() => undefined);
         void loadAnalytics();
       } else {
         setData(null);
@@ -140,11 +155,54 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleDeleteWish = async (wish: AdminWishRecord) => {
+    if (
+      !window.confirm(
+        `Delete "${wish.senderNickname}"'s wish to "${wish.skyName}" permanently? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    const key = `${wish.skyId}::${wish.id}`;
+    setDeletingKey(key);
+    setError(null);
+    try {
+      await deleteWishAsAdmin(wish.skyId, wish.id);
+      await loadAnalytics();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not delete wish. Publish the updated firestore.rules first."
+      );
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
   const filteredActivity = useMemo(() => {
     if (!data) return [];
     if (activityFilter === "all") return data.recentActivity;
     return data.recentActivity.filter((item) => item.type === activityFilter);
   }, [data, activityFilter]);
+
+  const filteredWishes = useMemo(() => {
+    if (!data) return [];
+    const q = wishSearch.trim().toLowerCase();
+    return data.wishes.filter((w) => {
+      if (reportedOnly && !w.reported) return false;
+      if (!q) return true;
+      return (
+        w.senderNickname.toLowerCase().includes(q) ||
+        w.recipientName.toLowerCase().includes(q) ||
+        (w.recipientEmail?.toLowerCase().includes(q) ?? false) ||
+        w.skyName.toLowerCase().includes(q) ||
+        (w.shareCode?.toLowerCase().includes(q) ?? false) ||
+        w.message.toLowerCase().includes(q)
+      );
+    });
+  }, [data, wishSearch, reportedOnly]);
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
@@ -215,7 +273,6 @@ export default function AdminDashboardPage() {
             Verifying owner session…
           </div>
         ) : !user ? (
-          /* Owner Sign-In Gate — zero data loaded or leaked */
           <div className="glass-panel mx-auto mt-10 w-full max-w-md rounded-3xl border-[#a855f7]/35 p-6 text-center sm:p-9">
             <div className="animate-glow-pulse mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#fde68a]/40 bg-gradient-to-br from-[#a855f7]/25 to-[#38bdf8]/20 text-[#fde68a]">
               <Lock className="h-6 w-6" />
@@ -225,7 +282,7 @@ export default function AdminDashboardPage() {
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-[#a8add1] sm:text-sm">
               Sign in with your authorized owner Google account to view registrations,
-              sky stats, and website activity.
+              sky stats, moderation messages, and website activity.
             </p>
 
             {error && (
@@ -269,7 +326,6 @@ export default function AdminDashboardPage() {
             Checking admin authorization…
           </div>
         ) : !isAdmin ? (
-          /* Strict 403 Access Denied screen — zero analytics fetched */
           <div className="glass-panel mx-auto mt-10 w-full max-w-md rounded-3xl border-rose-400/35 p-6 text-center sm:p-8">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/18 text-rose-300">
               <ShieldAlert className="h-7 w-7" />
@@ -319,7 +375,6 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         ) : (
-          /* Authorized Owner Admin Dashboard */
           <div className="space-y-6">
             {/* Title bar */}
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -334,8 +389,8 @@ export default function AdminDashboardPage() {
               </div>
               {data && (
                 <p className="text-[11px] text-[#9ea3c9]">
-                  Updated {formatDateTimeIst(data.fetchedAtMs)} IST · Sealed wish messages
-                  are never read here
+                  Updated {formatDateTimeIst(data.fetchedAtMs)} IST · Owner-only moderation
+                  access
                 </p>
               )}
             </div>
@@ -412,9 +467,139 @@ export default function AdminDashboardPage() {
                   {data ? data.totalWishes : "—"}
                 </p>
                 <p className="mt-1.5 text-[11px] text-[#fde68a]">
-                  {data ? `+${data.wishesToday} today (IST)` : "Loading…"}
+                  {data
+                    ? `+${data.wishesToday} today (IST)${data.reportedCount > 0 ? ` · ${data.reportedCount} reported` : ""}`
+                    : "Loading…"}
                 </p>
               </div>
+            </section>
+
+            {/* Wish Moderation Log (Who sent to whom + exact message + delete) */}
+            <section className="glass-panel rounded-3xl border-[#f5d076]/28 p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <MessageSquareWarning className="h-5 w-5 text-[#fde68a]" />
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-[#f4f2ff]">
+                      Wish Moderation Log
+                    </h2>
+                    <p className="text-[11px] text-[#9ea3c9]">
+                      Inspect sender, recipient, sky creator, and message text for
+                      abusive language checks
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <div className="relative flex-1 sm:w-60 sm:flex-none">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8f95bf]" />
+                    <input
+                      type="search"
+                      value={wishSearch}
+                      onChange={(e) => setWishSearch(e.target.value)}
+                      placeholder="Search sender, sky, or text…"
+                      className="min-h-[36px] w-full rounded-full border border-[#a855f7]/25 bg-[#060417]/85 pl-8 pr-3 text-xs text-[#f4f2ff] placeholder-[#6c729b] outline-none transition focus:border-[#38bdf8]/70"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReportedOnly((v) => !v)}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                      reportedOnly
+                        ? "border-amber-300/70 bg-amber-500/22 text-amber-100"
+                        : "border-white/12 bg-white/5 text-[#b8bce0] hover:border-amber-300/45"
+                    }`}
+                  >
+                    <Flag className="h-3 w-3" />
+                    Reported ({data?.reportedCount ?? 0})
+                  </button>
+                </div>
+              </div>
+
+              {!data ? (
+                <p className="py-8 text-center text-xs text-[#9ea3c9]">
+                  Loading moderation log…
+                </p>
+              ) : filteredWishes.length === 0 ? (
+                <p className="rounded-2xl border border-white/8 bg-[#060417]/60 px-4 py-8 text-center text-xs text-[#9ea3c9]">
+                  {data.wishes.length === 0
+                    ? "No wishes submitted yet."
+                    : "No wishes match your search or filter."}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredWishes.map((w) => {
+                    const rowKey = `${w.skyId}::${w.id}`;
+                    const dotColor = COLOR_MAP[w.color]?.primary ?? "#fde68a";
+                    const isDeleting = deletingKey === rowKey;
+
+                    return (
+                      <article
+                        key={rowKey}
+                        className={`rounded-2xl border bg-[#060417]/75 p-4 transition ${
+                          w.reported
+                            ? "border-amber-300/50 shadow-[0_0_20px_rgba(245,158,11,0.12)]"
+                            : "border-[#a855f7]/20 hover:border-[#38bdf8]/40"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2.5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor: dotColor,
+                                boxShadow: `0 0 8px ${dotColor}`,
+                              }}
+                            />
+                            <span className="font-bold text-[#f4f2ff]">
+                              {w.senderNickname}
+                            </span>
+                            <ArrowRight className="h-3 w-3 shrink-0 text-[#7dd3fc]" />
+                            <span className="font-semibold text-[#bae6fd]">
+                              {w.recipientName}
+                            </span>
+                            {w.recipientEmail && (
+                              <span className="hidden text-[11px] text-[#8f95bf] sm:inline">
+                                ({w.recipientEmail})
+                              </span>
+                            )}
+                            <span className="rounded-full border border-[#a855f7]/30 bg-[#a855f7]/14 px-2 py-0.5 text-[10px] font-medium text-[#d8b4fe]">
+                              {w.skyName}
+                              {w.shareCode ? ` · ${w.shareCode}` : ""}
+                            </span>
+                            {w.reported && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/55 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-100">
+                                <Flag className="h-2.5 w-2.5" />
+                                Reported
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="text-[10px] whitespace-nowrap text-[#8e94be] sm:text-[11px]">
+                              {formatDateTimeIst(w.createdAtMs)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteWish(w)}
+                              disabled={isDeleting}
+                              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/14 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/26 active:scale-95 disabled:opacity-50"
+                              aria-label={`Delete wish from ${w.senderNickname}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              {isDeleting ? "Removing…" : "Delete"}
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="mt-2.5 whitespace-pre-wrap break-words rounded-xl border border-white/8 bg-[#0b0920]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[#f1f3ff]">
+                          {w.message}
+                        </p>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
 
             {/* Charts Row */}
@@ -452,10 +637,9 @@ export default function AdminDashboardPage() {
               </div>
             </section>
 
-            {/* Most Recent Registrations + Top Skies */}
+            {/* Most Recent Registrations + Skies Created (with Creator) */}
             <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Most Recent Registrations */}
-              <div className="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-8">
+              <div className="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-7">
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <Users className="h-5 w-5 text-[#c084fc]" />
@@ -479,7 +663,7 @@ export default function AdminDashboardPage() {
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[460px] text-left text-xs">
+                    <table className="w-full min-w-[440px] text-left text-xs">
                       <thead>
                         <tr className="border-b border-[#a855f7]/20 text-[10px] uppercase tracking-[0.16em] text-[#8e94be]">
                           <th className="pb-2.5 font-semibold">User</th>
@@ -521,12 +705,12 @@ export default function AdminDashboardPage() {
                 )}
               </div>
 
-              {/* Top Skies Snapshot */}
-              <div className="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-4">
+              {/* Skies Overview with Creator */}
+              <div className="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-5">
                 <div className="mb-4 flex items-center gap-2.5">
                   <Sparkles className="h-5 w-5 text-[#fde68a]" />
                   <h2 className="font-display text-xl font-semibold text-[#f4f2ff]">
-                    Most Active Skies
+                    Skies &amp; Creators
                   </h2>
                 </div>
 
@@ -543,19 +727,27 @@ export default function AdminDashboardPage() {
                     {data.topSkies.map((sky) => (
                       <div
                         key={sky.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-[#a855f7]/18 bg-[#060417]/70 px-3.5 py-2.5"
+                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#a855f7]/18 bg-[#060417]/70 px-3.5 py-3"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-[#f4f2ff]">
+                          <p className="truncate text-xs font-semibold text-[#f4f2ff] sm:text-[13px]">
                             {sky.name}
                           </p>
-                          <p className="text-[10px] text-[#8f95bf]">
-                            {sky.shareCode ? `Code ${sky.shareCode}` : "Direct link"} ·{" "}
-                            {formatRelativeTime(sky.createdAtMs)}
+                          <p className="truncate text-[11px] text-[#bae6fd]">
+                            Created by {sky.ownerName}
+                          </p>
+                          <p className="truncate text-[10px] text-[#8f95bf]">
+                            {[
+                              sky.ownerEmail,
+                              sky.shareCode ? `Code ${sky.shareCode}` : "Direct link",
+                              formatRelativeTime(sky.createdAtMs),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         </div>
                         <span className="shrink-0 rounded-full border border-[#f5d076]/35 bg-[#f5d076]/14 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#fde68a]">
-                          {sky.wishCount}
+                          {sky.wishCount} {sky.wishCount === 1 ? "wish" : "wishes"}
                         </span>
                       </div>
                     ))}
