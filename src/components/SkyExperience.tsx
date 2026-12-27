@@ -1031,9 +1031,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       </main>
 
       {/* City Skyline anchored above safe bottom action bar */}
-      <div className="pointer-events-none relative z-10 -mt-10 h-28 w-full sm:h-36 lg:h-44">
-        <CitySkyline isMidnight={isUnlocked} className="h-full w-full" />
-      </div>
+      <CitySkyline isMidnight={isUnlocked} className="mt-auto" />
 
       {/* Bottom Action Dock */}
       <footer className="safe-pb relative z-30 bg-[#04030c] px-4 pt-2 sm:px-6">

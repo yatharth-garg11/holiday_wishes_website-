@@ -5,24 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   onAuthStateChanged,
-  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
 import {
+  ArrowLeft,
   ArrowRight,
   ExternalLink,
-  Lock,
   LogOut,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { AuthCard, EmailVerificationCard } from "@/components/AuthCard";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { ShareBar } from "@/components/ShareBar";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
 import { upsertUserProfile } from "@/lib/adminRepository";
+import { needsEmailVerification } from "@/lib/auth";
 import { MAX_SKY_NAME_LENGTH } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
@@ -47,6 +48,7 @@ export default function DashboardPage() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [skies, setSkies] = useState<Sky[]>([]);
   const [loadingSkies, setLoadingSkies] = useState(false);
 
@@ -70,10 +72,11 @@ export default function DashboardPage() {
     if (!services) return;
     const unsub = onAuthStateChanged(services.auth, (nextUser) => {
       setUser(nextUser);
+      setEmailVerified(nextUser ? !needsEmailVerification(nextUser) : false);
       setAuthReady(true);
       if (!nextUser) {
         setSkies([]);
-      } else {
+      } else if (!needsEmailVerification(nextUser)) {
         // Record/refresh user registration metadata (non-blocking)
         void upsertUserProfile(nextUser).catch(() => undefined);
         setLoadingSkies(true);
@@ -81,6 +84,8 @@ export default function DashboardPage() {
           .then((list) => setSkies(list))
           .catch(() => setError("Could not load your skies. Check your Firestore rules."))
           .finally(() => setLoadingSkies(false));
+      } else {
+        setSkies([]);
       }
     });
     return unsub;
@@ -93,17 +98,32 @@ export default function DashboardPage() {
     return formatUnlockDateLabel(ms, DEFAULT_IST_TIMEZONE);
   }, [clientNowMs]);
 
-  const handleGoogleSignIn = async () => {
+  const handleAuthenticated = (
+    authedUser: User,
+    meta?: { displayName?: string; isNewUser?: boolean }
+  ) => {
     setError(null);
-    const services = getFirebaseServices();
-    if (!services) return;
-    try {
-      await signInWithPopup(services.auth, services.googleProvider);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Google sign-in was cancelled or failed."
-      );
+    setUser(authedUser);
+    const verified = !needsEmailVerification(authedUser);
+    setEmailVerified(verified);
+    if (verified && meta?.displayName) {
+      void upsertUserProfile(authedUser, {
+        force: true,
+        displayName: meta.displayName,
+      }).catch(() => undefined);
     }
+  };
+
+  const handleEmailVerified = (verifiedUser: User) => {
+    setError(null);
+    setUser(verifiedUser);
+    setEmailVerified(true);
+    void upsertUserProfile(verifiedUser, { force: true }).catch(() => undefined);
+    setLoadingSkies(true);
+    fetchOwnerSkies(verifiedUser.uid)
+      .then((list) => setSkies(list))
+      .catch(() => setError("Could not load your skies. Check your Firestore rules."))
+      .finally(() => setLoadingSkies(false));
   };
 
   const handleSignOut = async () => {
@@ -153,19 +173,31 @@ export default function DashboardPage() {
     }
   };
 
+  const isAuthScreen = configured && authReady && (!user || !emailVerified);
+
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop />
 
       <header className="safe-pt relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between px-5 pb-3 sm:px-8">
-        <Link href="/" className="group inline-flex items-center gap-2.5">
-          <BrandLogo className="h-8 w-8 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
-          <span className="font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
-            Midnight Wishes
-          </span>
-        </Link>
+        {isAuthScreen ? (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#a6abcf] transition hover:text-[#f4f2ff]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Home
+          </Link>
+        ) : (
+          <Link href="/" className="group inline-flex items-center gap-2.5">
+            <BrandLogo className="h-8 w-8 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
+            <span className="font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
+              Midnight Wishes
+            </span>
+          </Link>
+        )}
 
-        {user && (
+        {user && emailVerified && (
           <button
             type="button"
             onClick={handleSignOut}
@@ -177,15 +209,21 @@ export default function DashboardPage() {
         )}
       </header>
 
-      <main className="relative z-20 mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 pb-12 pt-6 sm:px-8 sm:pt-10">
-        <div className="animate-fade-up text-center">
-          <h1 className="font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl lg:text-5xl">
-            Your <span className="electric-shimmer-text">New Year Sky</span>
-          </h1>
-          <p className="mx-auto mt-2.5 max-w-md text-sm text-[#a6abcf] sm:text-base">
-            Create a private sky and share your 4-digit code with friends.
-          </p>
-        </div>
+      <main
+        className={`relative z-20 mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 pb-6 sm:px-8 sm:pb-8 ${
+          isAuthScreen ? "justify-center pt-4" : "pt-6 sm:pt-10"
+        }`}
+      >
+        {!isAuthScreen && (
+          <div className="animate-fade-up text-center">
+            <h1 className="font-display text-3xl font-semibold text-[#f8f6ff] sm:text-4xl lg:text-5xl">
+              Your <span className="electric-shimmer-text">New Year Sky</span>
+            </h1>
+            <p className="mx-auto mt-2.5 max-w-md text-sm text-[#a6abcf] sm:text-base">
+              Create a private sky and share your 4-digit code with friends.
+            </p>
+          </div>
+        )}
 
         {/* Firebase Not Configured Info (Demo Preview) */}
         {!configured ? (
@@ -230,61 +268,16 @@ export default function DashboardPage() {
             Checking sign-in status…
           </div>
         ) : !user ? (
-          /* Google Sign-In Card */
-          <div className="animate-fade-up glass-panel glass-card-interactive mx-auto mt-8 flex w-full max-w-md flex-col items-center rounded-3xl p-6 text-center sm:p-9">
-            <div className="animate-glow-pulse flex h-14 w-14 items-center justify-center rounded-2xl border border-[#a855f7]/40 bg-gradient-to-br from-[#a855f7]/25 to-[#38bdf8]/20 text-[#bae6fd]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h2 className="mt-5 font-display text-2xl font-semibold text-[#f4f2ff]">
-              Sign in to create your sky
-            </h2>
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#a8add1] sm:text-sm">
-              Only you will be able to burst open wishes at midnight. Your friends do
-              not need an account to send fireworks.
-            </p>
-
-            {error && (
-              <p
-                role="alert"
-                className="mt-4 w-full max-w-sm rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-xs text-rose-200"
-              >
-                {error}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              className="mt-6 inline-flex w-full max-w-xs items-center justify-center gap-3 rounded-2xl bg-[#f4f2ff] px-5 py-3.5 text-sm font-bold text-[#0b0820] shadow-[0_10px_28px_rgba(168,85,247,0.28)] transition hover:bg-white hover:shadow-[0_14px_34px_rgba(56,189,248,0.34)] active:scale-[0.98]"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                />
-              </svg>
-              Continue with Google
-            </button>
-
-            <Link
-              href="/s/demo-aurora-2027"
-              className="mt-4 text-xs font-medium text-[#7dd3fc] transition hover:text-[#c084fc] hover:underline"
-            >
-              Or preview the Demo Sky first →
-            </Link>
-          </div>
+          <AuthCard
+            onAuthenticated={handleAuthenticated}
+            showDemoLink
+          />
+        ) : !emailVerified ? (
+          <EmailVerificationCard
+            user={user}
+            onVerified={handleEmailVerified}
+            onSignOut={handleSignOut}
+          />
         ) : (
           /* Signed-in Owner Console: 1 col mobile, 2 cols desktop */
           <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -424,9 +417,7 @@ export default function DashboardPage() {
         )}
       </main>
 
-      <div className="pointer-events-none relative z-10 h-24 w-full sm:h-32 lg:h-40">
-        <CitySkyline className="h-full w-full" />
-      </div>
+      <CitySkyline className="mt-auto" />
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import {
+  browserLocalPersistence,
+  connectAuthEmulator,
   getAuth,
   GoogleAuthProvider,
-  connectAuthEmulator,
+  setPersistence,
   type Auth,
 } from "firebase/auth";
 import {
@@ -34,6 +36,9 @@ export function getFirebaseServices(): {
   }
   if (!cachedAuth) {
     cachedAuth = getAuth(cachedApp);
+    if (typeof window !== "undefined") {
+      void setPersistence(cachedAuth, browserLocalPersistence).catch(() => undefined);
+    }
   }
   if (!cachedDb) {
     cachedDb = getFirestore(cachedApp);

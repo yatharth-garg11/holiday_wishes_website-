@@ -10,8 +10,20 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isEmailVerifiedIfPassword() {
+      return isSignedIn()
+        && (
+          request.auth.token.firebase.sign_in_provider != 'password'
+          || request.auth.token.email_verified == true
+        );
+    }
+
     function isOwner(ownerUid) {
       return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isVerifiedOwner(ownerUid) {
+      return isOwner(ownerUid) && isEmailVerifiedIfPassword();
     }
 
     function isNonAnonymousUser() {
@@ -19,8 +31,13 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    function isVerifiedNonAnonymousUser() {
+      return isNonAnonymousUser() && isEmailVerifiedIfPassword();
+    }
+
     function isAdmin() {
       return isSignedIn()
+        && isEmailVerifiedIfPassword()
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
@@ -68,11 +85,11 @@ service cloud.firestore {
       allow get: if true;
 
       // Prevent listing/enumerating other people's skies.
-      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow list: if isVerifiedOwner(resource.data.ownerUid);
       // Website owner-only admin dashboard may list all skies.
       allow list: if isAdmin();
 
-      allow create: if isNonAnonymousUser()
+      allow create: if isVerifiedNonAnonymousUser()
         && skyId.size() >= 16
         && skyId.size() <= 64
         && request.resource.data.keys().hasOnly([
@@ -107,7 +124,7 @@ service cloud.firestore {
 
       // Owner can rename or pause their sky, but can NEVER alter unlockAt,
       // timeZone, year, shareCode, or ownerUid (prevents bypassing the midnight seal).
-      allow update: if isOwner(resource.data.ownerUid)
+      allow update: if isVerifiedOwner(resource.data.ownerUid)
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.unlockAt == resource.data.unlockAt
         && request.resource.data.timeZone == resource.data.timeZone
@@ -122,7 +139,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 60
         && request.resource.data.active is bool;
 
-      allow delete: if isOwner(resource.data.ownerUid);
+      allow delete: if isVerifiedOwner(resource.data.ownerUid);
 
       // ----------------------------------------------------------------
       // Rockets (PUBLIC visual firework data — strictly NO wish text)
@@ -159,7 +176,7 @@ service cloud.firestore {
 
         // Owner may flip `lit` only at/after midnight, or flag `reported`.
         allow update: if skyExists(skyId)
-          && isOwner(getSky(skyId).ownerUid)
+          && isVerifiedOwner(getSky(skyId).ownerUid)
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['lit', 'litAt', 'reported'])
           && request.resource.data.lit is bool
@@ -171,7 +188,7 @@ service cloud.firestore {
 
         // Owner may delete a rocket anytime (before or after midnight).
         allow delete: if skyExists(skyId)
-          && isOwner(getSky(skyId).ownerUid);
+          && isVerifiedOwner(getSky(skyId).ownerUid);
       }
 
       // ----------------------------------------------------------------
@@ -180,7 +197,7 @@ service cloud.firestore {
       match /wishes/{rocketId} {
         // MIDNIGHT SEAL: Nobody — including the owner — can read before unlockAt.
         // Uses Firestore server clock (`request.time`), impossible to spoof client-side.
-        allow get, list: if isOwner(resource.data.ownerUid)
+        allow get, list: if isVerifiedOwner(resource.data.ownerUid)
           && request.time >= resource.data.unlockAt;
 
         // Visitors may seal a new wish before midnight with exact parent unlockAt.
@@ -206,7 +223,7 @@ service cloud.firestore {
         allow update: if false;
 
         // Owner may delete a wish anytime (without needing to read it).
-        allow delete: if isOwner(resource.data.ownerUid);
+        allow delete: if isVerifiedOwner(resource.data.ownerUid);
       }
     }
 
@@ -220,7 +237,7 @@ service cloud.firestore {
       // Prevent dumping/enumerating all active sky codes.
       allow list: if false;
 
-      allow create: if isNonAnonymousUser()
+      allow create: if isVerifiedNonAnonymousUser()
         && code.matches('^[0-9]{4}$')
         && !exists(/databases/$(database)/documents/skyCodes/$(code))
         && request.resource.data.keys().hasOnly([
@@ -237,14 +254,14 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow update: if false;
-      allow delete: if isOwner(resource.data.ownerUid);
+      allow delete: if isVerifiedOwner(resource.data.ownerUid);
     }
 
     // ------------------------------------------------------------------
     // Abuse / Moderation Reports (write-only for sky owners)
     // ------------------------------------------------------------------
     match /reports/{reportId} {
-      allow create: if isNonAnonymousUser()
+      allow create: if isVerifiedNonAnonymousUser()
         && request.resource.data.keys().hasOnly([
           'skyId',
           'rocketId',
@@ -272,8 +289,8 @@ service cloud.firestore {
     // Website Owner Admins (manage UIDs ONLY in Firebase Console)
     // ------------------------------------------------------------------
     match /admins/{uid} {
-      // Users can only check whether their own UID is an admin.
-      allow get: if isSignedIn() && request.auth.uid == uid;
+      // Users can only check whether their own UID is an admin (once verified if password-based).
+      allow get: if isVerifiedOwner(uid);
       // Completely immutable from clients — cannot list or self-promote.
       allow list, create, update, delete: if false;
     }
@@ -282,10 +299,10 @@ service cloud.firestore {
     // Registered Users (profile metadata for owner admin analytics)
     // ------------------------------------------------------------------
     match /users/{uid} {
-      allow get: if isOwner(uid) || isAdmin();
+      allow get: if isVerifiedOwner(uid) || isAdmin();
       allow list: if isAdmin();
 
-      allow create: if isNonAnonymousUser()
+      allow create: if isVerifiedNonAnonymousUser()
         && isOwner(uid)
         && request.resource.data.keys().hasOnly([
           'uid',
@@ -305,7 +322,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastLoginAt == request.time;
 
-      allow update: if isOwner(uid)
+      allow update: if isVerifiedOwner(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.keys().hasOnly([

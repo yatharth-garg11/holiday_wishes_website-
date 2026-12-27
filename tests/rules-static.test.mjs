@@ -20,10 +20,10 @@ test("Firestore rules separate rockets and wishes collections", () => {
   );
 });
 
-test("Firestore rules enforce midnight seal using server request.time", () => {
+test("Firestore rules enforce midnight seal using server request.time and email verification", () => {
   assert.match(
     rulesText,
-    /allow\s+get,\s*list:\s*if\s+isOwner\(resource\.data\.ownerUid\)\s*&&\s*request\.time\s*>=\s*resource\.data\.unlockAt;/
+    /allow\s+get,\s*list:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\)\s*&&\s*request\.time\s*>=\s*resource\.data\.unlockAt;/
   );
 });
 
@@ -43,14 +43,14 @@ test("Firestore rules verify wishes copy parent sky ownerUid & unlockAt on creat
 test("Firestore rules disallow public listing of skies", () => {
   assert.match(
     rulesText,
-    /allow\s+list:\s*if\s+isSignedIn\(\)\s*&&\s*resource\.data\.ownerUid\s*==\s*request\.auth\.uid;/
+    /allow\s+list:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/
   );
 });
 
-test("Firestore rules allow owner deletion & write-only moderation reports", () => {
+test("Firestore rules allow verified owner deletion & write-only moderation reports", () => {
   assert.match(rulesText, /match\s+\/reports\/\{reportId\}/);
   assert.match(rulesText, /allow\s+read,\s*update,\s*delete:\s*if\s+false;/);
-  assert.match(rulesText, /allow\s+delete:\s*if\s+isOwner\(resource\.data\.ownerUid\);/);
+  assert.match(rulesText, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
 });
 
 test("Firestore rules allow 4-digit skyCodes lookup without listing", () => {
@@ -60,8 +60,9 @@ test("Firestore rules allow 4-digit skyCodes lookup without listing", () => {
   const codesBlock = rulesText.slice(codesStart, reportsStart);
   assert.match(codesBlock, /allow\s+get:\s*if\s+code\.matches\('\^\[0-9\]\{4\}\$'\);/);
   assert.match(codesBlock, /allow\s+list:\s*if\s+false;/);
+  assert.match(codesBlock, /allow\s+create:\s*if\s+isVerifiedNonAnonymousUser\(\)/);
   assert.match(codesBlock, /allow\s+update:\s*if\s+false;/);
-  assert.match(codesBlock, /allow\s+delete:\s*if\s+isOwner\(resource\.data\.ownerUid\);/);
+  assert.match(codesBlock, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
 });
 
 test("Firestore rules lock /admins collection against client tampering and listing", () => {
@@ -69,7 +70,7 @@ test("Firestore rules lock /admins collection against client tampering and listi
   const usersStart = rulesText.indexOf("match /users/{uid}");
   assert.ok(adminsStart > 0 && usersStart > adminsStart, "Expected /admins/{uid} block");
   const adminsBlock = rulesText.slice(adminsStart, usersStart);
-  assert.match(adminsBlock, /allow\s+get:\s*if\s+isSignedIn\(\)\s*&&\s*request\.auth\.uid\s*==\s*uid;/);
+  assert.match(adminsBlock, /allow\s+get:\s*if\s+isVerifiedOwner\(uid\);/);
   assert.match(adminsBlock, /allow\s+list,\s*create,\s*update,\s*delete:\s*if\s+false;/);
 });
 
@@ -79,8 +80,59 @@ test("Firestore rules restrict /users listing to admins and prevent createdAt ta
   assert.ok(usersStart > 0 && cgStart > usersStart, "Expected /users/{uid} block");
   const usersBlock = rulesText.slice(usersStart, cgStart);
   assert.match(usersBlock, /allow\s+list:\s*if\s+isAdmin\(\);/);
-  assert.match(usersBlock, /allow\s+get:\s*if\s+isOwner\(uid\)\s*\|\|\s*isAdmin\(\);/);
+  assert.match(usersBlock, /allow\s+get:\s*if\s+isVerifiedOwner\(uid\)\s*\|\|\s*isAdmin\(\);/);
+  assert.match(usersBlock, /allow\s+create:\s*if\s+isVerifiedNonAnonymousUser\(\)/);
+  assert.match(usersBlock, /allow\s+update:\s*if\s+isVerifiedOwner\(uid\)/);
   assert.match(usersBlock, /request\.resource\.data\.createdAt\s*==\s*resource\.data\.createdAt/);
+});
+
+test("Firestore rules enforce email verification for password users without breaking Google or guests", () => {
+  assert.match(
+    rulesText,
+    /function\s+isEmailVerifiedIfPassword\(\)\s*\{\s*return\s+isSignedIn\(\)\s*&&\s*\(\s*request\.auth\.token\.firebase\.sign_in_provider\s*!=\s*'password'\s*\|\|\s*request\.auth\.token\.email_verified\s*==\s*true\s*\);\s*\}/
+  );
+  assert.match(
+    rulesText,
+    /function\s+isAdmin\(\)\s*\{\s*return\s+isSignedIn\(\)\s*&&\s*isEmailVerifiedIfPassword\(\)\s*&&\s*exists\(/
+  );
+
+  // Skies create/update/delete must use verified helpers
+  const skiesStart = rulesText.indexOf("match /skies/{skyId}");
+  const rocketsStart = rulesText.indexOf("match /rockets/{rocketId}");
+  const skiesBlock = rulesText.slice(skiesStart, rocketsStart);
+  assert.match(skiesBlock, /allow\s+get:\s*if\s+true;/);
+  assert.match(skiesBlock, /allow\s+create:\s*if\s+isVerifiedNonAnonymousUser\(\)/);
+  assert.match(skiesBlock, /allow\s+update:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\)/);
+  assert.match(skiesBlock, /allow\s+delete:\s*if\s+isVerifiedOwner\(resource\.data\.ownerUid\);/);
+
+  // Guest wish submissions remain open without requiring sign-in or email verification
+  const wishesStart = rulesText.indexOf("match /wishes/{rocketId}");
+  const skyCodesStart = rulesText.indexOf("match /skyCodes/{code}");
+  const rocketsBlock = rulesText.slice(rocketsStart, wishesStart);
+  const wishesBlock = rulesText.slice(wishesStart, skyCodesStart);
+  assert.match(rocketsBlock, /allow\s+create:\s*if\s+skyExists\(skyId\)/);
+  assert.ok(!rocketsBlock.slice(0, rocketsBlock.indexOf("allow update:")).includes("isVerified"));
+  assert.match(wishesBlock, /allow\s+create:\s*if\s+skyExists\(skyId\)/);
+  assert.ok(!wishesBlock.slice(wishesBlock.indexOf("allow create:")).includes("isVerifiedNonAnonymousUser"));
+});
+
+test("Admin page removes public sign-up and enforces verified owner login", () => {
+  const authCardText = fs.readFileSync(path.join(rootDir, "src/components/AuthCard.tsx"), "utf8");
+  const adminPageText = fs.readFileSync(path.join(rootDir, "src/app/admin/page.tsx"), "utf8");
+
+  assert.match(adminPageText, /<AuthCard[\s\S]*?variant="admin"/);
+  assert.match(adminPageText, /if\s*\(!verified\)\s*\{\s*authInitializedUidRef\.current\s*=\s*null;\s*setIsAdmin\(null\);\s*return;\s*\}/);
+  assert.match(authCardText, /\{isTabMode\s*&&\s*!isAdmin\s*&&\s*\(/);
+  assert.match(authCardText, /\{mode\s*===\s*"signup"\s*&&\s*!isAdmin\s*&&\s*\(/);
+  assert.match(authCardText, /\{mode\s*===\s*"link-password-to-google"\s*&&\s*!isAdmin\s*&&\s*\(/);
+});
+
+test("Account linking checks email ownership, verification, and preserves UIDs", () => {
+  const authLibText = fs.readFileSync(path.join(rootDir, "src/lib/auth.ts"), "utf8");
+  assert.match(authLibText, /if\s*\(!googleResult\.user\.emailVerified\)/);
+  assert.match(authLibText, /await\s+signOut\(services\.auth\)/);
+  assert.match(authLibText, /params\.pendingCredential\.providerId\s*!==\s*"google\.com"/);
+  assert.match(authLibText, /linkWithCredential\(/);
 });
 
 test("Firestore rules enforce admin-only collectionGroup moderation for rockets & wishes", () => {

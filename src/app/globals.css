@@ -583,6 +583,21 @@ button:disabled {
   animation: countdownPop 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes authViewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-auth-enter {
+  animation: authViewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @keyframes newYearBanner {
   0% {
     transform: translateY(18px) scale(0.92);
@@ -807,6 +822,7 @@ button:disabled {
   .year-2027-text,
   .animate-emblem-burst,
   .animate-countdown-pop,
+  .animate-auth-enter,
   .animate-new-year-banner,
   .electric-shimmer-text,
   .gold-shimmer-text {
@@ -833,6 +849,7 @@ button:disabled {
 
   .animate-emblem-burst,
   .animate-countdown-pop,
+  .animate-auth-enter,
   .animate-new-year-banner,
   .electric-shimmer-text,
   .gold-shimmer-text,

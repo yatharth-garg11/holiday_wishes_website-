@@ -144,8 +144,12 @@ function getIstDayBounds(refMs: number): {
 // ---------------------------------------------------------------------------
 // Auth & User Profile Tracking
 // ---------------------------------------------------------------------------
-export async function upsertUserProfile(user: User): Promise<void> {
-  if (!isFirebaseConfigured() || syncedProfilesInSession.has(user.uid)) return;
+export async function upsertUserProfile(
+  user: User,
+  options?: { force?: boolean; displayName?: string }
+): Promise<void> {
+  if (!isFirebaseConfigured()) return;
+  if (!options?.force && syncedProfilesInSession.has(user.uid)) return;
   const services = getFirebaseServices();
   if (!services) return;
 
@@ -153,7 +157,13 @@ export async function upsertUserProfile(user: User): Promise<void> {
   try {
     const userRef = doc(services.db, "users", user.uid);
     const email = (user.email ?? "").slice(0, 254);
-    const displayName = (user.displayName ?? "Midnight User").slice(0, 120);
+    const displayName = (
+      options?.displayName ??
+      user.displayName ??
+      "Midnight User"
+    )
+      .trim()
+      .slice(0, 120) || "Midnight User";
     const photoURL = (user.photoURL ?? "").slice(0, 500);
 
     const existing = await getDoc(userRef);

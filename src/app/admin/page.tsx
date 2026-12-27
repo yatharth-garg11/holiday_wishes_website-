@@ -4,25 +4,22 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   onAuthStateChanged,
-  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   BarChart3,
-  Check,
   ChevronDown,
   CloudMoon,
-  Copy,
   Database,
   Eye,
   Flag,
   Flame,
   Info,
-  Lock,
   LogOut,
   MessageSquareWarning,
   RefreshCw,
@@ -35,6 +32,7 @@ import {
   Users,
 } from "lucide-react";
 import { ActivityOverviewChart, DailyRegistrationsChart } from "@/components/AdminCharts";
+import { AuthCard, EmailVerificationCard } from "@/components/AuthCard";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CitySkyline } from "@/components/CitySkyline";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
@@ -52,6 +50,7 @@ import {
   fetchWishMessageOnDemand,
   upsertUserProfile,
 } from "@/lib/adminRepository";
+import { needsEmailVerification } from "@/lib/auth";
 import { COLOR_MAP } from "@/lib/constants";
 import { getFirebaseServices } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
@@ -94,10 +93,10 @@ export default function AdminDashboardPage() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [error, setError] = useState<string | null>(null);
-  const [copiedUid, setCopiedUid] = useState(false);
 
   // Summary KPI state (lightweight getCountFromServer() — ~7 reads)
   const [summary, setSummary] = useState<AdminSummaryStats | null>(null);
@@ -287,6 +286,8 @@ export default function AdminDashboardPage() {
 
     const unsub = onAuthStateChanged(services.auth, async (nextUser) => {
       setUser(nextUser);
+      const verified = nextUser ? !needsEmailVerification(nextUser) : false;
+      setEmailVerified(verified);
       setAuthReady(true);
 
       if (!nextUser) {
@@ -303,6 +304,12 @@ export default function AdminDashboardPage() {
         setModLoadedKey(null);
         setActivityItems([]);
         setActivityLoadedKey(null);
+        return;
+      }
+
+      if (!verified) {
+        authInitializedUidRef.current = null;
+        setIsAdmin(null);
         return;
       }
 
@@ -397,14 +404,33 @@ export default function AdminDashboardPage() {
     else if (activeTab === "activity") await loadActivity({ filter: activityFilter, force: true });
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleAuthenticated = (
+    authedUser: User,
+    meta?: { displayName?: string; isNewUser?: boolean }
+  ) => {
     setError(null);
-    const services = getFirebaseServices();
-    if (!services) return;
-    try {
-      await signInWithPopup(services.auth, services.googleProvider);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in cancelled or failed.");
+    setUser(authedUser);
+    const verified = !needsEmailVerification(authedUser);
+    setEmailVerified(verified);
+    if (verified && meta?.displayName) {
+      void upsertUserProfile(authedUser, {
+        force: true,
+        displayName: meta.displayName,
+      }).catch(() => undefined);
+    }
+  };
+
+  const handleEmailVerified = async (verifiedUser: User) => {
+    setError(null);
+    setUser(verifiedUser);
+    setEmailVerified(true);
+    authInitializedUidRef.current = verifiedUser.uid;
+    setIsAdmin(null);
+    const allowed = await checkIsAdmin(verifiedUser.uid);
+    setIsAdmin(allowed);
+    if (allowed) {
+      void upsertUserProfile(verifiedUser, { force: true }).catch(() => undefined);
+      void loadSummary(false);
     }
   };
 
@@ -413,17 +439,6 @@ export default function AdminDashboardPage() {
     if (!services) return;
     clearAdminCache();
     await signOut(services.auth);
-  };
-
-  const handleCopyUid = async () => {
-    if (!user?.uid) return;
-    try {
-      await navigator.clipboard.writeText(user.uid);
-      setCopiedUid(true);
-      window.setTimeout(() => setCopiedUid(false), 2000);
-    } catch {
-      // Ignore clipboard failures.
-    }
   };
 
   const handleRevealSingleWish = async (item: AdminModerationRecord) => {
@@ -568,23 +583,36 @@ export default function AdminDashboardPage() {
     { id: "activity", label: "Activity", icon: Activity },
   ];
 
+  const isAuthScreen = configured && authReady && (!user || !emailVerified);
+  const isCenteredCard = isAuthScreen || (configured && authReady && Boolean(user) && emailVerified && isAdmin === false);
+
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
       <SkyBackdrop festiveGlow={Boolean(isAdmin)} />
 
       {/* Header */}
       <header className="safe-pt relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pb-3 sm:px-6 lg:px-8">
-        <Link href="/" className="group inline-flex min-w-0 items-center gap-2.5">
-          <BrandLogo className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
-          <div className="min-w-0">
-            <span className="block truncate font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
-              Midnight Wishes
-            </span>
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fde68a]/85">
-              Owner Console
-            </span>
-          </div>
-        </Link>
+        {isAuthScreen ? (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#a6abcf] transition hover:text-[#f4f2ff]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Home
+          </Link>
+        ) : (
+          <Link href="/" className="group inline-flex min-w-0 items-center gap-2.5">
+            <BrandLogo className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9" />
+            <div className="min-w-0">
+              <span className="block truncate font-display text-base font-semibold text-[#f4f2ff] sm:text-lg">
+                Midnight Wishes
+              </span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fde68a]/85">
+                Owner Console
+              </span>
+            </div>
+          </Link>
+        )}
 
         <div className="flex shrink-0 items-center gap-2">
           {isAdmin && (
@@ -600,7 +628,7 @@ export default function AdminDashboardPage() {
               <span className="hidden sm:inline">Refresh</span>
             </button>
           )}
-          {user && (
+          {user && emailVerified && (
             <button
               type="button"
               onClick={handleSignOut}
@@ -613,7 +641,11 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      <main className="relative z-20 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-12 pt-4 sm:px-6 lg:px-8">
+      <main
+        className={`relative z-20 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-6 sm:px-6 sm:pb-8 lg:px-8 ${
+          isCenteredCard ? "justify-center pt-4" : "pt-4"
+        }`}
+      >
         {!configured ? (
           <div className="glass-panel mx-auto mt-12 w-full max-w-md rounded-3xl p-7 text-center">
             <ShieldAlert className="mx-auto h-10 w-10 text-[#fde68a]" />
@@ -637,88 +669,50 @@ export default function AdminDashboardPage() {
             Verifying owner session…
           </div>
         ) : !user ? (
-          <div className="glass-panel mx-auto mt-10 w-full max-w-md rounded-3xl border-[#a855f7]/35 p-6 text-center sm:p-9">
-            <div className="animate-glow-pulse mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#fde68a]/40 bg-gradient-to-br from-[#a855f7]/25 to-[#38bdf8]/20 text-[#fde68a]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h1 className="mt-5 font-display text-2xl font-semibold text-[#f8f6ff]">
-              Owner Admin Access
-            </h1>
-            <p className="mt-2 text-xs leading-relaxed text-[#a8add1] sm:text-sm">
-              Sign in with your authorized owner Google account to view registrations,
-              sky stats, moderation messages, and website activity.
-            </p>
-
-            {error && (
-              <p
-                role="alert"
-                className="mt-4 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-xs text-rose-200"
-              >
-                {error}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-3 rounded-2xl bg-[#f4f2ff] px-5 py-3 text-sm font-bold text-[#0b0820] shadow-[0_10px_28px_rgba(168,85,247,0.28)] transition hover:bg-white active:scale-[0.98]"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              Sign in with Google
-            </button>
-          </div>
+          <AuthCard
+            variant="admin"
+            onAuthenticated={handleAuthenticated}
+          />
+        ) : !emailVerified ? (
+          <EmailVerificationCard
+            user={user}
+            onVerified={(verifiedUser) => void handleEmailVerified(verifiedUser)}
+            onSignOut={handleSignOut}
+          />
         ) : isAdmin === null ? (
           <div className="glass-panel mx-auto mt-12 w-full max-w-md rounded-3xl p-8 text-center text-sm text-[#a6abcf]">
             <ShieldCheck className="mx-auto mb-2 h-6 w-6 animate-pulse text-[#38bdf8]" />
             Checking admin authorization…
           </div>
         ) : !isAdmin ? (
-          <div className="glass-panel mx-auto mt-10 w-full max-w-md rounded-3xl border-rose-400/35 p-6 text-center sm:p-8">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/18 text-rose-300">
-              <ShieldAlert className="h-7 w-7" />
+          <div className="glass-panel animate-auth-enter relative mx-auto w-full max-w-[420px] overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0b0920]/76 p-7 text-center shadow-[0_24px_70px_rgba(0,0,0,0.58)] backdrop-blur-xl sm:p-9">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#fde68a]/40 to-transparent"
+            />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#fde68a]/25 bg-[#fde68a]/[0.08] text-[#fde68a]">
+              <ShieldAlert className="h-6 w-6" />
             </div>
-            <h1 className="mt-4 font-display text-2xl font-semibold text-[#f8f6ff]">
+            <h1 className="mt-5 font-display text-2xl font-semibold text-[#f8f6ff]">
               Access Denied
             </h1>
-            <p className="mt-2 text-xs leading-relaxed text-[#b2b7d9]">
-              This account (<strong className="text-[#f4f2ff]">{user.email}</strong>) is
-              not authorized as a website owner admin. Access is strictly enforced by
-              Firestore security rules.
+            <p className="mt-2 text-sm leading-relaxed text-[#a6abcf]">
+              You do not have permission to access this page.
             </p>
-            <div className="mt-5 rounded-xl border border-white/10 bg-[#060417]/80 p-3 text-left">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9ea3c9]">
-                Your Firebase UID (add in Firebase Console → /admins)
-              </p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate font-mono text-xs text-[#7dd3fc]">
-                  {user.uid}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyUid()}
-                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-2.5 py-1 text-[11px] font-semibold text-[#e0f2fe] hover:bg-[#38bdf8]/25"
-                >
-                  {copiedUid ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copiedUid ? "Copied" : "Copy"}
-                </button>
-              </div>
-            </div>
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-7 flex flex-col gap-2.5">
+              <Link
+                href="/"
+                className="btn-electric inline-flex min-h-[46px] items-center justify-center rounded-xl px-5 text-sm font-semibold"
+              >
+                Return to Home
+              </Link>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="btn-ghost-glow min-h-[42px] rounded-xl text-xs font-semibold"
+                className="btn-ghost-glow inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 text-xs font-semibold text-[#e0e4ff]"
               >
-                Sign out &amp; switch account
+                Switch Account
               </button>
-              <Link href="/" className="text-xs text-[#8f95bf] hover:text-[#7dd3fc] hover:underline">
-                Return to Home
-              </Link>
             </div>
           </div>
         ) : (
@@ -1401,9 +1395,7 @@ export default function AdminDashboardPage() {
         )}
       </main>
 
-      <div className="pointer-events-none relative z-10 h-20 w-full sm:h-28">
-        <CitySkyline isMidnight={Boolean(isAdmin)} className="h-full w-full" />
-      </div>
+      <CitySkyline isMidnight={Boolean(isAdmin)} className="mt-auto" />
     </div>
   );
 }
