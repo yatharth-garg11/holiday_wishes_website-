@@ -649,6 +649,15 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         auroraPlacement="sky"
       />
 
+      {/* Always-visible atmospheric city skyline anchored right beneath the aurora lights */}
+      <div
+        className="bg-layer-fixed z-[5] flex items-end transition-opacity duration-700 ease-out"
+        style={{ opacity: Math.max(0.28, 1 - finaleIntensity * 0.55) }}
+        aria-hidden="true"
+      >
+        <CitySkyline isMidnight={isUnlocked} />
+      </div>
+
       {/* Full-screen firework burst canvas (rises cleanly during the midnight celebration finale) */}
       <div className={`bg-layer-fixed ${midnightPhase === "celebration" ? "z-[45]" : "z-20"}`}>
         <FireworkCanvas ref={canvasRef} />
@@ -904,7 +913,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
         {/* Rocket Sky Stage (floating inside the aurora lights directly above the skyline) */}
         <section
-          className="relative mt-2 min-h-[300px] flex-1 sm:min-h-[340px] lg:min-h-[340px]"
+          className="relative mt-2 min-h-[280px] flex-1 sm:min-h-[320px] lg:min-h-[300px]"
           aria-label="New Year firework sky"
         >
           {rockets.length === 0 ? (
@@ -1063,7 +1072,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
 
         {/* Page indicator when paginated */}
         {totalPages > 1 && (
-          <div className="relative z-20 mb-2 flex items-center justify-center gap-2">
+          <div className="relative z-20 mb-2 mt-2 flex items-center justify-center gap-2 pb-16 sm:pb-24 lg:pb-28">
             {Array.from({ length: totalPages }).map((_, i) => (
               <button
                 key={i}
@@ -1084,16 +1093,13 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         )}
       </main>
 
-      {/* City Skyline anchored above safe bottom action bar */}
-      <CitySkyline isMidnight={isUnlocked} className="mt-auto" />
-
-      {/* Minimal footer below unclipped skyline (never overlaps lanterns) */}
-      <footer className="safe-pb relative z-20 bg-[#04030c] px-4 pt-1.5 text-center sm:px-6">
-        <div className="mx-auto flex items-center justify-center gap-3.5 text-[13px] text-[#aeb4d8]">
+      {/* Minimal footer tucked cleanly at the base of the skyline */}
+      <footer className="safe-pb relative z-20 px-4 pb-3 pt-2 text-center sm:px-6">
+        <div className="mx-auto flex items-center justify-center gap-3.5 text-[13px] text-[#c2c7e6]">
           <Link href="/dashboard" className="font-medium transition hover:text-[#7dd3fc]">
             Create your own sky
           </Link>
-          <span className="text-[#a855f7]/55">·</span>
+          <span className="text-[#a855f7]/60">·</span>
           <Link href="/privacy" className="font-medium transition hover:text-[#7dd3fc]">
             Privacy
           </Link>
