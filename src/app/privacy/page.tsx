@@ -77,9 +77,7 @@ export default function PrivacyPage() {
                 is stored separately from the wish text. Firestore security rules enforce
                 the midnight lock for regular users: sky owners and visitors cannot read a
                 wish document in the app until the server clock reaches January 1, 2027,
-                at 12:00 AM IST (UTC+5:30). Authorized website administrators have
-                restricted moderation access to review messages and remove abusive or
-                harmful content.
+                at 12:00 AM IST (UTC+5:30).
               </p>
             </section>
 
@@ -90,8 +88,8 @@ export default function PrivacyPage() {
               <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Each sky receives a 4-digit share code (plus an unguessable direct link).
                 Skies and codes cannot be browsed or listed publicly. Anyone with the
-                4-digit code can view the unlit rockets and add a new firework wish, while
-                only the signed-in owner can read wishes after midnight.
+                4-digit code can view the unlit lanterns and add a new firework wish, while
+                only the owner of the sky can read wishes after midnight.
               </p>
             </section>
 
