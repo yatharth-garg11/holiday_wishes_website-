@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 import { NewYearArrivalExperience } from "@/components/NewYearArrivalExperience";
 import "./globals.css";
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}>
           <NewYearArrivalExperience />
         </Suspense>
+        <InAppBrowserBanner />
       </body>
     </html>
   );
