@@ -167,7 +167,7 @@ export default function HomePage() {
           style={{ "--fade-delay": "160ms" } as React.CSSProperties}
         >
           Invite the people you love to enter your 4-digit sky code and launch
-          private firework wishes. Every rocket stays sealed until the clock
+          private lantern wishes. Every lantern stays sealed until the clock
           strikes twelve.
         </p>
 

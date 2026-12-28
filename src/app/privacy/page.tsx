@@ -57,7 +57,7 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong className="text-[#f4f2ff]">Visitors (no account required):</strong> Only the nickname you
-                  type, your chosen firework color &amp; shape, and the wish message you
+                  type, your chosen lantern color &amp; shape, and the wish message you
                   submit (up to 500 characters).
                 </li>
                 <li>
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
               <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
                 Each sky receives a 4-digit share code (plus an unguessable direct link).
                 Skies and codes cannot be browsed or listed publicly. Anyone with the
-                4-digit code can view the unlit lanterns and add a new firework wish, while
+                4-digit code can view the unlit lanterns and add a new lantern wish, while
                 only the owner of the sky can read wishes after midnight.
               </p>
             </section>
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
                 4. Moderation, reporting &amp; deletion
               </h2>
               <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
-                Sky owners can delete any firework (removing both the rocket and its sealed
+                Sky owners can delete any lantern (removing both the lantern and its sealed
                 wish) or report abusive content at any time. Owners can also delete an
                 entire sky from their dashboard.
               </p>
@@ -120,7 +120,7 @@ export default function PrivacyPage() {
                 6. Demo mode
               </h2>
               <p className="mt-2.5 text-[15px] leading-relaxed text-[#c6cde8]">
-                When trying the Demo Sky, all demo rockets and wishes stay strictly inside
+                When trying the Demo Sky, all demo lanterns and wishes stay strictly inside
                 your browser&apos;s local storage and are never sent to a server.
               </p>
             </section>

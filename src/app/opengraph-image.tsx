@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Midnight Wishes — New Year's Eve 2027 Firework & Lantern Sky";
+  "Midnight Wishes — New Year's Eve 2027 Lantern Sky";
 export const size = {
   width: 1200,
   height: 630,

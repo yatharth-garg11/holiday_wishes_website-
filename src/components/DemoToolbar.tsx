@@ -79,7 +79,7 @@ export function DemoToolbar({
           type="button"
           onClick={onTestFinale}
           className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#f5d076]/45 bg-[#f5d076]/16 px-3 py-1 text-[#fef3c7] transition hover:bg-[#f5d076]/28 active:scale-95"
-          aria-label="Preview the 10-second midnight countdown and firework finale"
+          aria-label="Preview the 10-second midnight countdown and lantern finale"
         >
           <Sparkles className="h-3 w-3 text-[#fde68a]" />
           Test 10s

@@ -100,7 +100,7 @@ export function WishComposerModal({
     }
 
     if (cooldownSec > 0) {
-      setError(`Give the sky a moment — you can send another rocket in ${cooldownSec}s.`);
+      setError(`Give the sky a moment — you can send another lantern in ${cooldownSec}s.`);
       return;
     }
 
@@ -159,7 +159,7 @@ export function WishComposerModal({
         <div className="flex items-center justify-between border-b border-[#a855f7]/20 px-5 py-3.5 sm:px-6">
           <div>
             <h2 id="composer-title" className="font-display text-xl font-semibold text-[#f4f2ff]">
-              Send a Firework Wish
+              Send a Lantern Wish
             </h2>
             <p className="text-[13px] text-[#b4bae0]">For {sky.name} · No account needed</p>
           </div>
@@ -215,7 +215,7 @@ export function WishComposerModal({
           {/* Color picker */}
           <div>
             <label className="mb-2 block text-[15px] font-medium text-[#d4d9f2]">
-              Firework Color
+              Lantern Color
             </label>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
               {FIREWORK_COLORS.map((c) => {
@@ -402,7 +402,7 @@ export function WishComposerModal({
                 ? "Launching into the sky…"
                 : cooldownSec > 0
                   ? `Ready in ${cooldownSec}s`
-                  : "Launch My Firework"}
+                  : "Launch My Lantern"}
             </button>
           )}
         </form>

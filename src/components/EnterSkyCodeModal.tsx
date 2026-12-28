@@ -191,7 +191,7 @@ export function EnterSkyCodeModal({ open, onClose }: EnterSkyCodeModalProps) {
             Enter a Sky Code
           </h2>
           <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#b8bee0]">
-            Type the 4-digit code your friend shared to launch a sealed firework wish.
+            Type the 4-digit code your friend shared to launch a sealed lantern wish.
           </p>
         </div>
 

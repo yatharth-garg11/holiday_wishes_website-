@@ -45,8 +45,8 @@ export function ShareBar({ skyName, shareUrl, shareCode, compact = false }: Shar
   })();
 
   const shareMessage = shareCode
-    ? `Add a secret firework wish to "${skyName}" for New Year's Eve! Open Midnight Wishes${origin ? ` (${origin})` : ""}, tap "Enter a Sky Code", and type: ${shareCode}`
-    : `Add a secret firework wish to "${skyName}" for New Year's Eve! It stays sealed until midnight: ${shareUrl}`;
+    ? `Add a secret lantern wish to "${skyName}" for New Year's Eve! Open Midnight Wishes${origin ? ` (${origin})` : ""}, tap "Enter a Sky Code", and type: ${shareCode}`
+    : `Add a secret lantern wish to "${skyName}" for New Year's Eve! It stays sealed until midnight: ${shareUrl}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
 
   const handleCopyCode = async () => {
@@ -70,8 +70,8 @@ export function ShareBar({ skyName, shareUrl, shareCode, compact = false }: Shar
         await navigator.share({
           title: `${skyName} — Midnight Wishes`,
           text: shareCode
-            ? `Send a private firework wish to "${skyName}"! Enter sky code ${shareCode}.`
-            : `Send a private firework wish to "${skyName}". It stays sealed until midnight!`,
+            ? `Send a private lantern wish to "${skyName}"! Enter sky code ${shareCode}.`
+            : `Send a private lantern wish to "${skyName}". It stays sealed until midnight!`,
           url: shareCode && origin ? origin : shareUrl,
         });
       } catch {

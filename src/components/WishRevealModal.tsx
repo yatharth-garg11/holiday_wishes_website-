@@ -191,7 +191,7 @@ export function WishRevealModal({
             className="btn-electric flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-bold tracking-wide"
           >
             <Sparkles className="h-4 w-4" />
-            Burst Firework Again
+            Burst Lantern Again
           </button>
 
           {isOwner && (

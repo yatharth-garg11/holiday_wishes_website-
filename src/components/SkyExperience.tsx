@@ -554,7 +554,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       if (visibleRockets.length > 0) {
         const idx = Math.floor(Math.random() * visibleRockets.length);
         triggerBurstForSlot(visibleRockets[idx], idx);
-        showToast("Every wish is glowing! Tap any firework to re-read.");
+        showToast("Every wish is glowing! Tap any lantern to re-read.");
       }
       return;
     }
@@ -729,7 +729,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       setRevealedWish(null);
     }
     setOwnerMenuRocketId(null);
-    showToast(`Removed ${rocket.nickname}'s firework.`);
+    showToast(`Removed ${rocket.nickname}'s lantern.`);
   };
 
   const handleReportRocket = async (rocket: Rocket, reason: string) => {
@@ -742,7 +742,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     if (selectedRocket?.id === rocket.id) {
       setSelectedRocket({ ...rocket, reported: true });
     }
-    showToast("Report submitted for review. You can also delete this firework.");
+    showToast("Report submitted for review. You can also delete this lantern.");
   };
 
   const handleQuickCopyCode = async () => {
@@ -791,7 +791,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
     setPage(0);
     setSelectedRocket(null);
     setRevealedWish(null);
-    showToast("Demo sky refreshed with 15 rockets.");
+    showToast("Demo sky refreshed with 15 lanterns.");
   };
 
   if (loading) {
@@ -926,7 +926,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
               <p className="text-sm font-semibold text-[#e0f2fe]">
                 {sky.shareCode
                   ? "Share this 4-digit code with friends"
-                  : "Invite friends to add fireworks"}
+                  : "Invite friends to add lanterns"}
               </p>
               <button
                 type="button"
@@ -1105,7 +1105,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                   <Sparkles className="h-4 w-4" />
                   {litCount < rockets.length
                     ? `Burst Next Wish (${rockets.length - litCount} left)`
-                    : "Replay a Firework"}
+                    : "Replay a Lantern"}
                 </button>
               ) : (
                 <div
@@ -1124,7 +1124,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                   className="btn-electric flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[15px] font-bold tracking-wide sm:flex-none sm:px-8"
                 >
                   <Sparkles className="h-4 w-4" />
-                  Send a Firework Wish
+                  Send a Lantern Wish
                 </button>
                 {isOwner && (
                   <button
@@ -1144,7 +1144,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
         {/* Rocket Sky Stage (6 mobile, 8 tablet, 12 desktop — zero overlap) */}
         <section
           className="relative mt-2 min-h-[380px] flex-1 sm:min-h-[360px] lg:min-h-[310px]"
-          aria-label="New Year firework sky"
+          aria-label="New Year lantern sky"
         >
           {displayRockets.length === 0 ? (
             <div className="flex h-full min-h-[280px] flex-col items-center justify-center px-6 text-center">
@@ -1196,9 +1196,9 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                       aria-label={
                         isUnlocked
                           ? isOwner
-                            ? `${rocket.lit ? "Re-read" : "Burst"} ${rocket.nickname}'s firework wish`
-                            : `${rocket.nickname}'s firework`
-                          : `${rocket.nickname}'s sealed wish rocket`
+                            ? `${rocket.lit ? "Re-read" : "Burst"} ${rocket.nickname}'s lantern wish`
+                            : `${rocket.nickname}'s lantern`
+                          : `${rocket.nickname}'s sealed wish lantern`
                       }
                     >
                       {/* Hover ambient glow halo matching rocket color */}
@@ -1250,7 +1250,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                             setOwnerMenuRocketId(null);
                           }}
                           className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-400/18 active:scale-95"
-                          aria-label={`Report ${rocket.nickname}'s rocket`}
+                          aria-label={`Report ${rocket.nickname}'s lantern`}
                         >
                           <Flag className="h-3 w-3" />
                           Report
@@ -1263,7 +1263,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                             setOwnerMenuRocketId(null);
                           }}
                           className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-400/18 active:scale-95"
-                          aria-label={`Delete ${rocket.nickname}'s rocket`}
+                          aria-label={`Delete ${rocket.nickname}'s lantern`}
                         >
                           <Trash2 className="h-3 w-3" />
                           Delete
@@ -1282,7 +1282,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                     disabled={safePage === 0}
                     className="btn-ghost-glow absolute left-0 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25"
-                    aria-label="Previous rockets page"
+                    aria-label="Previous lanterns page"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -1291,7 +1291,7 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
                     onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                     disabled={safePage >= totalPages - 1}
                     className="btn-ghost-glow absolute right-0 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#e0f2fe] disabled:opacity-25"
-                    aria-label="Next rockets page"
+                    aria-label="Next lanterns page"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
