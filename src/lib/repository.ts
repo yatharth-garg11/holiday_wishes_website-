@@ -6,9 +6,9 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   Timestamp,
-  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -329,7 +329,7 @@ export async function submitWish(
 export async function revealWish(
   sky: Sky,
   rocketId: string,
-  options?: { demoUnlocked?: boolean }
+  options?: { demoUnlocked?: boolean; alreadyLit?: boolean }
 ): Promise<Wish> {
   if (sky.isDemo || isDemoSkyId(sky.id)) {
     if (!options?.demoUnlocked) {
@@ -358,11 +358,26 @@ export async function revealWish(
   }
 
   const data = wishSnap.data();
-  const rocketRef = doc(services.db, "skies", sky.id, "rockets", rocketId);
-  await updateDoc(rocketRef, {
-    lit: true,
-    litAt: serverTimestamp(),
-  }).catch(() => undefined);
+
+  // Only persist lit status & litAt once — atomic transaction prevents concurrent tabs/devices
+  // from overwriting the original first-reveal litAt timestamp or issuing duplicate writes.
+  if (!options?.alreadyLit) {
+    const rocketRef = doc(services.db, "skies", sky.id, "rockets", rocketId);
+    try {
+      await runTransaction(services.db, async (tx) => {
+        const rocketSnap = await tx.get(rocketRef);
+        if (!rocketSnap.exists() || rocketSnap.data()?.lit === true) {
+          return;
+        }
+        tx.update(rocketRef, {
+          lit: true,
+          litAt: serverTimestamp(),
+        });
+      });
+    } catch {
+      // Non-critical visual metadata update must never block reading an unlocked wish.
+    }
+  }
 
   return {
     id: wishSnap.id,

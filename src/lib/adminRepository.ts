@@ -141,6 +141,48 @@ function getIstDayBounds(refMs: number): {
   return { startMs, endMs, dateKey, label };
 }
 
+const PROFILE_SYNC_STORAGE_PREFIX = "mw_profile_sync_v1_";
+const PROFILE_LOGIN_REFRESH_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+interface ProfileSyncMarker {
+  email: string;
+  displayName: string;
+  photoURL: string;
+  syncedAtMs: number;
+}
+
+function readProfileSyncMarker(uid: string): ProfileSyncMarker | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROFILE_SYNC_STORAGE_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ProfileSyncMarker>;
+    if (
+      typeof parsed.email === "string" &&
+      typeof parsed.displayName === "string" &&
+      typeof parsed.photoURL === "string" &&
+      typeof parsed.syncedAtMs === "number"
+    ) {
+      return parsed as ProfileSyncMarker;
+    }
+  } catch {
+    // Ignore storage read errors.
+  }
+  return null;
+}
+
+function writeProfileSyncMarker(uid: string, marker: ProfileSyncMarker): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${PROFILE_SYNC_STORAGE_PREFIX}${uid}`,
+      JSON.stringify(marker)
+    );
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Auth & User Profile Tracking
 // ---------------------------------------------------------------------------
@@ -149,58 +191,144 @@ export async function upsertUserProfile(
   options?: { force?: boolean; displayName?: string }
 ): Promise<void> {
   if (!isFirebaseConfigured()) return;
-  if (!options?.force && syncedProfilesInSession.has(user.uid)) return;
-  const services = getFirebaseServices();
-  if (!services) return;
 
-  syncedProfilesInSession.add(user.uid);
-  try {
-    const userRef = doc(services.db, "users", user.uid);
-    const email = (user.email ?? "").slice(0, 254);
-    const displayName = (
-      options?.displayName ??
-      user.displayName ??
-      "Midnight User"
-    )
+  const email = (user.email ?? "").slice(0, 254);
+  const displayName =
+    (options?.displayName ?? user.displayName ?? "Midnight User")
       .trim()
       .slice(0, 120) || "Midnight User";
-    const photoURL = (user.photoURL ?? "").slice(0, 500);
+  const photoURL = (user.photoURL ?? "").slice(0, 500);
+  const nowMs = Date.now();
 
+  if (!options?.force) {
+    if (syncedProfilesInSession.has(user.uid)) {
+      const marker = readProfileSyncMarker(user.uid);
+      if (
+        !marker ||
+        (marker.email === email &&
+          marker.displayName === displayName &&
+          marker.photoURL === photoURL &&
+          nowMs - marker.syncedAtMs < PROFILE_LOGIN_REFRESH_MS)
+      ) {
+        return;
+      }
+    } else {
+      const marker = readProfileSyncMarker(user.uid);
+      if (
+        marker &&
+        marker.email === email &&
+        marker.displayName === displayName &&
+        marker.photoURL === photoURL &&
+        nowMs - marker.syncedAtMs < PROFILE_LOGIN_REFRESH_MS
+      ) {
+        syncedProfilesInSession.add(user.uid);
+        return;
+      }
+    }
+  }
+
+  return dedupe(`upsertProfile:${user.uid}:${email}:${displayName}:${photoURL}`, async () => {
+    const services = getFirebaseServices();
+    if (!services) return;
+
+    const userRef = doc(services.db, "users", user.uid);
     const existing = await getDoc(userRef);
+
     if (existing.exists()) {
+      const data = existing.data();
+      const existingEmail = String(data?.email ?? "");
+      const existingDisplayName = String(data?.displayName ?? "");
+      const existingPhotoURL = String(data?.photoURL ?? "");
+      const existingCreatedAtMs = tsToMs(data?.createdAt, nowMs);
+      const existingLastLoginMs = tsToMs(data?.lastLoginAt, 0);
+
+      const fieldsChanged =
+        existingEmail !== email ||
+        existingDisplayName !== displayName ||
+        existingPhotoURL !== photoURL;
+      const loginStale =
+        existingLastLoginMs <= 0 ||
+        nowMs - existingLastLoginMs >= PROFILE_LOGIN_REFRESH_MS;
+
+      if (!fieldsChanged && !loginStale) {
+        const effectiveSyncMs = existingLastLoginMs || nowMs;
+        syncedProfilesInSession.add(user.uid);
+        writeProfileSyncMarker(user.uid, {
+          email,
+          displayName,
+          photoURL,
+          syncedAtMs: effectiveSyncMs,
+        });
+        userLookupCache.set(user.uid, {
+          data: {
+            uid: user.uid,
+            email,
+            displayName,
+            photoURL,
+            createdAtMs: existingCreatedAtMs,
+            lastLoginAtMs: effectiveSyncMs,
+          },
+          fetchedAtMs: nowMs,
+        });
+        return;
+      }
+
       await updateDoc(userRef, {
         email,
         displayName,
         photoURL,
         lastLoginAt: serverTimestamp(),
       });
-    } else {
-      await setDoc(userRef, {
-        uid: user.uid,
+
+      syncedProfilesInSession.add(user.uid);
+      writeProfileSyncMarker(user.uid, {
         email,
         displayName,
         photoURL,
-        createdAt: serverTimestamp(),
-        lastLoginAt: serverTimestamp(),
+        syncedAtMs: nowMs,
       });
+      userLookupCache.set(user.uid, {
+        data: {
+          uid: user.uid,
+          email,
+          displayName,
+          photoURL,
+          createdAtMs: existingCreatedAtMs,
+          lastLoginAtMs: nowMs,
+        },
+        fetchedAtMs: nowMs,
+      });
+      return;
     }
+
+    await setDoc(userRef, {
+      uid: user.uid,
+      email,
+      displayName,
+      photoURL,
+      createdAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+    });
+
+    syncedProfilesInSession.add(user.uid);
+    writeProfileSyncMarker(user.uid, {
+      email,
+      displayName,
+      photoURL,
+      syncedAtMs: nowMs,
+    });
     userLookupCache.set(user.uid, {
       data: {
         uid: user.uid,
         email,
         displayName,
         photoURL,
-        createdAtMs: existing.exists()
-          ? tsToMs(existing.data()?.createdAt, Date.now())
-          : Date.now(),
-        lastLoginAtMs: Date.now(),
+        createdAtMs: nowMs,
+        lastLoginAtMs: nowMs,
       },
-      fetchedAtMs: Date.now(),
+      fetchedAtMs: nowMs,
     });
-  } catch (err) {
-    syncedProfilesInSession.delete(user.uid);
-    throw err;
-  }
+  });
 }
 
 export async function checkIsAdmin(uid: string): Promise<boolean> {

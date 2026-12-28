@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import path from "node:path";
 import { initializeApp as initAdminApp, getApps as getAdminApps } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
@@ -29,6 +30,7 @@ import {
   getDocs,
   getFirestore as getClientFirestore,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp as ClientTimestamp,
@@ -41,6 +43,16 @@ const FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST || "";
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || "";
 const NEXT_PORT = 3005;
 const BASE_URL = `http://127.0.0.1:${NEXT_PORT}`;
+const TEST_RATE_LIMIT_SALT = "isolated-e2e-test-salt";
+
+function testRateLimitDocId(scope, identifier) {
+  const digest = crypto
+    .createHash("sha256")
+    .update(`${TEST_RATE_LIMIT_SALT}:${scope}:${identifier}`)
+    .digest("hex")
+    .slice(0, 32);
+  return `${scope}_${digest}`;
+}
 
 // Hard safety guard: abort immediately if not strictly connected to local emulators.
 if (!FIRESTORE_HOST || !AUTH_HOST) {
@@ -169,7 +181,7 @@ function startIsolatedNextServer() {
     FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON: "",
     FIREBASE_ADMIN_CLIENT_EMAIL: "",
     FIREBASE_ADMIN_PRIVATE_KEY: "",
-    RATE_LIMIT_HASH_SALT: "isolated-e2e-test-salt",
+    RATE_LIMIT_HASH_SALT: TEST_RATE_LIMIT_SALT,
   };
   const child = spawn(process.execPath, [nextBin, "start", "-p", String(NEXT_PORT), "-H", "127.0.0.1"], {
     env: childEnv,
@@ -1057,6 +1069,343 @@ async function main() {
       assert.equal(report.orphans.wishesCount, 0);
       assert.equal(report.orphans.skyCodesCount, 0);
       assert.equal(report.orphans.reportsCount, 0);
+    });
+
+    console.log("\nSuite 8: Write Optimisations (Consolidated Rate Limits, Lantern Lit-Once, Profile Writes)");
+    await test("Uses strictly ONE consolidated _rateLimits/code_ip_* doc per IP (no legacy writes)", async () => {
+      const ip = "10.80.0.1";
+      const targetSky = ownerASkies[2];
+      const res = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(res.status, 200);
+
+      const consolidated = await adminDb
+        .collection("_rateLimits")
+        .doc(testRateLimitDocId("code_ip", ip))
+        .get();
+      assert.equal(consolidated.exists, true);
+      assert.equal(consolidated.data().w5Count, 1);
+      assert.equal(consolidated.data().w1hCount, 1);
+      assert.equal(consolidated.data().failCount, 0);
+      assert.equal(consolidated.data().legacyChecked, true);
+
+      // Zero new legacy docs created
+      assert.equal(
+        (await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip_5m", ip)).get()).exists,
+        false
+      );
+      assert.equal(
+        (await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip_1h", ip)).get()).exists,
+        false
+      );
+      assert.equal(
+        (await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_fail_ip", ip)).get()).exists,
+        false
+      );
+    });
+
+    await test("Handles 15 concurrent code lookups from same IP (exactly 12 allowed, 3 rate-limited)", async () => {
+      const ip = "10.80.0.2";
+      const targetSky = ownerASkies[2];
+      const responses = await Promise.all(
+        Array.from({ length: 15 }, () =>
+          apiJson("/api/sky-codes/resolve", {
+            method: "POST",
+            ip,
+            body: { code: targetSky.shareCode },
+          })
+        )
+      );
+      const statuses = responses.map((r) => r.status);
+      const okCount = statuses.filter((s) => s === 200).length;
+      const limitedCount = statuses.filter((s) => s === 429).length;
+      assert.equal(okCount, 12, `Expected 12 allowed, got statuses: ${statuses.join(",")}`);
+      assert.equal(limitedCount, 3, `Expected 3 rate-limited, got statuses: ${statuses.join(",")}`);
+      for (const r of responses.filter((x) => x.status === 429)) {
+        assert.ok(Number(r.headers.get("retry-after")) >= 1);
+      }
+    });
+
+    await test("Enforces 40/hour cap and resets expired 5-min & 10-min lockout windows independently", async () => {
+      const targetSky = ownerASkies[2];
+      const now = Date.now();
+
+      // Case A: 40/hour cap
+      const ipHour = "10.80.0.3";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip", ipHour)).set({
+        w5StartMs: now - 6 * 60_000, // expired 5m window
+        w5Count: 12,
+        w1hStartMs: now - 2 * 60_000, // active 1h window at 39
+        w1hCount: 39,
+        failStartMs: 0,
+        failCount: 0,
+        legacyChecked: true,
+        expiresAt: Timestamp.fromMillis(now + 60 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      const r40 = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipHour,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(r40.status, 200, "Expired 5m window should reset while 1h count is 39");
+      const r41 = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipHour,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(r41.status, 429, "41st lookup in 1h window must be blocked");
+      const snapHour = await adminDb
+        .collection("_rateLimits")
+        .doc(testRateLimitDocId("code_ip", ipHour))
+        .get();
+      assert.equal(snapHour.data().w5Count, 1);
+      assert.equal(snapHour.data().w1hCount, 40);
+
+      // Case B: Expired 10-min failed-attempt lockout lifts cleanly
+      const ipExpiredFail = "10.80.0.4";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip", ipExpiredFail)).set({
+        w5StartMs: now - 6 * 60_000,
+        w5Count: 8,
+        w1hStartMs: now - 20 * 60_000,
+        w1hCount: 8,
+        failStartMs: now - 11 * 60_000, // expired 10m lockout
+        failCount: 8,
+        legacyChecked: true,
+        expiresAt: Timestamp.fromMillis(now + 60 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      const afterExpiry = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipExpiredFail,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(afterExpiry.status, 200, "Expired lockout must allow valid lookup again");
+      const afterSnap = await adminDb
+        .collection("_rateLimits")
+        .doc(testRateLimitDocId("code_ip", ipExpiredFail))
+        .get();
+      assert.equal(afterSnap.data().failCount, 0);
+      assert.equal(afterSnap.data().w1hCount, 9);
+    });
+
+    await test("Preserves active legacy _rateLimits docs without weakening limits", async () => {
+      const targetSky = ownerASkies[2];
+      const now = Date.now();
+
+      // Legacy lockout at 8/10m blocks immediately with 0 writes to consolidated doc
+      const ipLegLock = "10.80.1.1";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_fail_ip", ipLegLock)).set({
+        windowStartMs: now - 60_000,
+        count: 8,
+        expiresAt: Timestamp.fromMillis(now + 10 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      const lockRes = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipLegLock,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(lockRes.status, 429);
+      assert.equal(
+        (await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip", ipLegLock)).get()).exists,
+        false
+      );
+
+      // Legacy fail count 7 + 1 invalid guess -> 8 -> locks out next valid lookup
+      const ipLegSeven = "10.80.1.2";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_fail_ip", ipLegSeven)).set({
+        windowStartMs: now - 30_000,
+        count: 7,
+        expiresAt: Timestamp.fromMillis(now + 10 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      const takenSnap = await adminDb.collection("skyCodes").get();
+      const taken = new Set(takenSnap.docs.map((d) => d.id));
+      taken.add("2027");
+      let unusedCode = "9700";
+      for (let c = 9700; c <= 9799; c += 1) {
+        if (!taken.has(String(c))) {
+          unusedCode = String(c);
+          break;
+        }
+      }
+      const missRes = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipLegSeven,
+        body: { code: unusedCode },
+      });
+      assert.equal(missRes.status, 404);
+      const lockedAfterMiss = await apiJson("/api/sky-codes/resolve", {
+        method: "POST",
+        ip: ipLegSeven,
+        body: { code: targetSky.shareCode },
+      });
+      assert.equal(lockedAfterMiss.status, 429);
+
+      // Legacy 5m count at 11 -> 1 allowed, next blocked
+      const ipLeg5m = "10.80.1.3";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip_5m", ipLeg5m)).set({
+        windowStartMs: now - 20_000,
+        count: 11,
+        expiresAt: Timestamp.fromMillis(now + 6 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      assert.equal(
+        (await apiJson("/api/sky-codes/resolve", { method: "POST", ip: ipLeg5m, body: { code: targetSky.shareCode } })).status,
+        200
+      );
+      assert.equal(
+        (await apiJson("/api/sky-codes/resolve", { method: "POST", ip: ipLeg5m, body: { code: targetSky.shareCode } })).status,
+        429
+      );
+
+      // Legacy 1h count at 40 -> blocked immediately
+      const ipLeg1h = "10.80.1.4";
+      await adminDb.collection("_rateLimits").doc(testRateLimitDocId("code_ip_1h", ipLeg1h)).set({
+        windowStartMs: now - 60_000,
+        count: 40,
+        expiresAt: Timestamp.fromMillis(now + 60 * 60_000),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+      assert.equal(
+        (await apiJson("/api/sky-codes/resolve", { method: "POST", ip: ipLeg1h, body: { code: targetSky.shareCode } })).status,
+        429
+      );
+    });
+
+    await test("Atomic transaction preserves first-reveal litAt across simultaneous reveals from multiple sessions", async () => {
+      const optSkyId = "past_sky_opt_lit_001";
+      const optRocketId = "rk_opt_lit_once_001";
+      await adminDb.collection("skies").doc(optSkyId).set({
+        ownerUid: ownerA.uid,
+        name: "Opt Lit Sky",
+        shareCode: "4188",
+        timeZone: "Asia/Kolkata",
+        unlockAt: Timestamp.fromMillis(pastUnlockMs),
+        year: 2027,
+        active: true,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      await adminDb.collection("skies").doc(optSkyId).collection("rockets").doc(optRocketId).set({
+        nickname: "Maya",
+        color: "gold",
+        shape: "peony",
+        slotSeed: 5,
+        lit: false,
+        litAt: null,
+        reported: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      await adminDb.collection("skies").doc(optSkyId).collection("wishes").doc(optRocketId).set({
+        message: "Keep glowing!",
+        ownerUid: ownerA.uid,
+        unlockAt: Timestamp.fromMillis(pastUnlockMs),
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+      // Open a second independent client session signed in as the same owner (simulates second device/tab)
+      const clientA2 = createIsolatedClient("owner-a-device-2");
+      clients.push(clientA2);
+      await signInWithEmailAndPassword(clientA2.auth, ownerA.email, "StrongPassword123!");
+
+      const sessions = [clientA, clientA2, clientA, clientA2, clientA];
+      let writeCount = 0;
+
+      // Mirror the exact atomic transaction from src/lib/repository.ts `revealWish`
+      const results = await Promise.all(
+        sessions.map(async (session) => {
+          const wishRef = doc(session.db, "skies", optSkyId, "wishes", optRocketId);
+          const rocketRef = doc(session.db, "skies", optSkyId, "rockets", optRocketId);
+          const wishSnap = await getDoc(wishRef);
+          assert.equal(wishSnap.data().message, "Keep glowing!");
+          let wrote = false;
+          await runTransaction(session.db, async (tx) => {
+            wrote = false; // reset on transaction retry!
+            const rSnap = await tx.get(rocketRef);
+            if (!rSnap.exists() || rSnap.data()?.lit === true) {
+              return;
+            }
+            tx.update(rocketRef, {
+              lit: true,
+              litAt: serverTimestamp(),
+            });
+            wrote = true;
+          });
+          if (wrote) writeCount += 1;
+          return wishSnap.data().message;
+        })
+      );
+
+      assert.equal(results.length, 5);
+      assert.equal(writeCount, 1, `Expected exactly 1 winning transaction write, got ${writeCount}`);
+
+      const firstLitSnap = await adminDb
+        .collection("skies")
+        .doc(optSkyId)
+        .collection("rockets")
+        .doc(optRocketId)
+        .get();
+      assert.equal(firstLitSnap.data().lit, true);
+      const originalLitAt = firstLitSnap.data().litAt.toMillis();
+
+      await new Promise((r) => setTimeout(r, 40));
+
+      // Subsequent reopen via second device must still write 0 times & preserve original litAt
+      let reopenWrote = false;
+      const rRef2 = doc(clientA2.db, "skies", optSkyId, "rockets", optRocketId);
+      await runTransaction(clientA2.db, async (tx) => {
+        reopenWrote = false;
+        const rSnap = await tx.get(rRef2);
+        if (!rSnap.exists() || rSnap.data()?.lit === true) return;
+        tx.update(rRef2, { lit: true, litAt: serverTimestamp() });
+        reopenWrote = true;
+      });
+      assert.equal(reopenWrote, false);
+
+      const afterReopen = await adminDb
+        .collection("skies")
+        .doc(optSkyId)
+        .collection("rockets")
+        .doc(optRocketId)
+        .get();
+      assert.equal(
+        afterReopen.data().litAt.toMillis(),
+        originalLitAt,
+        "litAt must not be overwritten when lantern is already lit"
+      );
+    });
+
+    await test("User profile writes respect Firestore rules for create, update, and unchanged reads", async () => {
+      const userDocRef = doc(clientA.db, "users", ownerA.uid);
+      await setDoc(userDocRef, {
+        uid: ownerA.uid,
+        email: ownerA.email,
+        displayName: "Owner A",
+        photoURL: "",
+        createdAt: serverTimestamp(),
+        lastLoginAt: serverTimestamp(),
+      });
+      const created = await getDoc(userDocRef);
+      assert.equal(created.exists(), true);
+      const originalCreatedAt = created.data().createdAt.toMillis();
+      const originalLastLogin = created.data().lastLoginAt.toMillis();
+
+      // Update with new displayName preserves createdAt
+      await new Promise((r) => setTimeout(r, 30));
+      await updateDoc(userDocRef, {
+        email: ownerA.email,
+        displayName: "Owner A Updated",
+        photoURL: "",
+        lastLoginAt: serverTimestamp(),
+      });
+      const updated = await getDoc(userDocRef);
+      assert.equal(updated.data().displayName, "Owner A Updated");
+      assert.equal(updated.data().createdAt.toMillis(), originalCreatedAt);
+      assert.ok(updated.data().lastLoginAt.toMillis() >= originalLastLogin);
     });
 
     console.log("\n============================================");

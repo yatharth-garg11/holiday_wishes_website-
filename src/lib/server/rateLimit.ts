@@ -121,20 +121,167 @@ async function enforceRules(rules: LimitRule[]): Promise<RateLimitResult> {
   }
 }
 
+const CODE_WINDOW_5M_MS = 5 * 60_000;
+const CODE_LIMIT_5M = 12;
+const CODE_WINDOW_1H_MS = 60 * 60_000;
+const CODE_LIMIT_1H = 40;
+const CODE_FAIL_WINDOW_MS = 10 * 60_000;
+const CODE_FAIL_LIMIT = 8;
+
+interface ActiveWindowState {
+  startMs: number;
+  count: number;
+}
+
+function readActiveWindow(
+  data: FirebaseFirestore.DocumentData | undefined,
+  startField: string,
+  countField: string,
+  windowMs: number,
+  now: number
+): ActiveWindowState {
+  const start = data?.[startField];
+  const count = data?.[countField];
+  if (
+    typeof start === "number" &&
+    Number.isFinite(start) &&
+    typeof count === "number" &&
+    Number.isFinite(count) &&
+    start > 0 &&
+    count > 0 &&
+    now - start < windowMs
+  ) {
+    return { startMs: start, count };
+  }
+  return { startMs: 0, count: 0 };
+}
+
+function mergeLegacyWindow(
+  current: ActiveWindowState,
+  legacyData: FirebaseFirestore.DocumentData | undefined,
+  windowMs: number,
+  now: number
+): ActiveWindowState {
+  const legacy = readActiveWindow(legacyData, "windowStartMs", "count", windowMs, now);
+  if (legacy.count === 0) return current;
+  if (current.count === 0) return legacy;
+  // Preserve the strictest active count and latest start so no active limit/lockout is weakened.
+  return {
+    startMs: Math.max(current.startMs, legacy.startMs),
+    count: Math.max(current.count, legacy.count),
+  };
+}
+
+function remainingSeconds(startMs: number, windowMs: number, now: number): number {
+  return Math.max(1, Math.ceil((startMs + windowMs - now) / 1000));
+}
+
+function computeCodeDocExpiresAtMs(
+  w5: ActiveWindowState,
+  w1h: ActiveWindowState,
+  fail: ActiveWindowState,
+  now: number
+): number {
+  const maxEnd = Math.max(
+    now,
+    w5.count > 0 ? w5.startMs + CODE_WINDOW_5M_MS : 0,
+    w1h.count > 0 ? w1h.startMs + CODE_WINDOW_1H_MS : 0,
+    fail.count > 0 ? fail.startMs + CODE_FAIL_WINDOW_MS : 0
+  );
+  return maxEnd + 60_000;
+}
+
+function getCodeRateLimitRefs(db: FirebaseFirestore.Firestore, ip: string) {
+  const col = db.collection("_rateLimits");
+  return {
+    consolidatedRef: col.doc(hashRateLimitKey("code_ip", ip)),
+    legacyFailRef: col.doc(hashRateLimitKey("code_fail_ip", ip)),
+    legacy5mRef: col.doc(hashRateLimitKey("code_ip_5m", ip)),
+    legacy1hRef: col.doc(hashRateLimitKey("code_ip_1h", ip)),
+  };
+}
+
 /**
- * Increments a counter ONLY when an action fails (e.g. invalid sky-code guess).
+ * Increments the invalid sky-code guess counter inside the consolidated per-IP document
+ * (`_rateLimits/code_ip_<hash>`), preserving existing lookup counters and checking
+ * legacy documents once if not yet migrated.
  */
 export async function recordFailedSkyCodeLookup(ip: string): Promise<void> {
+  let db;
   try {
-    await enforceRules([
-      {
-        scope: "code_fail_ip",
-        identifier: ip,
-        maxRequests: 8,
-        windowMs: 10 * 60_000,
-        message: "Too many invalid code attempts. Please wait a few minutes.",
-      },
-    ]);
+    ({ db } = getFirebaseAdminServices());
+  } catch {
+    return;
+  }
+
+  const now = Date.now();
+  const { consolidatedRef, legacyFailRef, legacy5mRef, legacy1hRef } =
+    getCodeRateLimitRefs(db, ip);
+
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(consolidatedRef);
+      const data = snap.exists ? snap.data() : undefined;
+      const legacyChecked = data?.legacyChecked === true;
+
+      let w5 = readActiveWindow(data, "w5StartMs", "w5Count", CODE_WINDOW_5M_MS, now);
+      let w1h = readActiveWindow(data, "w1hStartMs", "w1hCount", CODE_WINDOW_1H_MS, now);
+      let fail = readActiveWindow(data, "failStartMs", "failCount", CODE_FAIL_WINDOW_MS, now);
+
+      if (!legacyChecked) {
+        const [legacyFailSnap, legacy5mSnap, legacy1hSnap] = await Promise.all([
+          tx.get(legacyFailRef),
+          tx.get(legacy5mRef),
+          tx.get(legacy1hRef),
+        ]);
+        fail = mergeLegacyWindow(
+          fail,
+          legacyFailSnap.exists ? legacyFailSnap.data() : undefined,
+          CODE_FAIL_WINDOW_MS,
+          now
+        );
+        w5 = mergeLegacyWindow(
+          w5,
+          legacy5mSnap.exists ? legacy5mSnap.data() : undefined,
+          CODE_WINDOW_5M_MS,
+          now
+        );
+        w1h = mergeLegacyWindow(
+          w1h,
+          legacy1hSnap.exists ? legacy1hSnap.data() : undefined,
+          CODE_WINDOW_1H_MS,
+          now
+        );
+      }
+
+      const nextFail: ActiveWindowState =
+        fail.count >= CODE_FAIL_LIMIT
+          ? fail
+          : fail.count > 0
+            ? { startMs: fail.startMs, count: fail.count + 1 }
+            : { startMs: now, count: 1 };
+
+      // No redundant write needed once already capped at the lockout threshold.
+      if (fail.count >= CODE_FAIL_LIMIT && legacyChecked) {
+        return;
+      }
+
+      tx.set(consolidatedRef, {
+        w5StartMs: w5.startMs,
+        w5Count: w5.count,
+        w1hStartMs: w1h.startMs,
+        w1hCount: w1h.count,
+        failStartMs: nextFail.startMs,
+        failCount: nextFail.count,
+        legacyChecked: true,
+        expiresAt: Timestamp.fromMillis(
+          computeCodeDocExpiresAtMs(w5, w1h, nextFail, now)
+        ),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+    },
+    { maxAttempts: 8 }
+  );
   } catch {
     // Do not mask the original 404 or leak limiter internals; next lookup checks fail-closed.
   }
@@ -168,10 +315,15 @@ export function checkPersistentWishRateLimit(
 }
 
 /**
- * Sky-code lookup limits preventing automated 4-digit enumeration:
+ * Consolidated sky-code lookup limits preventing automated 4-digit enumeration
+ * using ONE Firestore document per hashed IP (`_rateLimits/code_ip_<hash>`):
  * - 12 lookups per 5 minutes per IP
  * - 40 lookups per hour per IP
- * - Read-only check against failed-guess bucket (8 misses / 10 min)
+ * - Lockout after 8 invalid guesses within 10 minutes
+ *
+ * Backward compatible: if the consolidated doc has not yet been checked against legacy
+ * `code_fail_ip_*`, `code_ip_5m_*`, and `code_ip_1h_*` docs, it merges any active legacy
+ * counters inside the same atomic transaction so active limits are never weakened.
  */
 export async function checkPersistentCodeLookupRateLimit(
   ip: string
@@ -183,44 +335,108 @@ export async function checkPersistentCodeLookupRateLimit(
     throw new RateLimitUnavailableError();
   }
 
-  // First check whether this IP is already locked out from too many invalid guesses.
-  const failRef = db.collection("_rateLimits").doc(hashRateLimitKey("code_fail_ip", ip));
+  const now = Date.now();
+  const { consolidatedRef, legacyFailRef, legacy5mRef, legacy1hRef } =
+    getCodeRateLimitRefs(db, ip);
+
   try {
-    const failSnap = await failRef.get();
-    if (failSnap.exists) {
-      const data = failSnap.data();
-      const start = typeof data?.windowStartMs === "number" ? data.windowStartMs : 0;
-      const count = typeof data?.count === "number" ? data.count : 0;
-      const windowMs = 10 * 60_000;
-      const now = Date.now();
-      if (start > 0 && now - start < windowMs && count >= 8) {
+    return await db.runTransaction(async (tx) => {
+      const snap = await tx.get(consolidatedRef);
+      const data = snap.exists ? snap.data() : undefined;
+      const legacyChecked = data?.legacyChecked === true;
+
+      let w5 = readActiveWindow(data, "w5StartMs", "w5Count", CODE_WINDOW_5M_MS, now);
+      let w1h = readActiveWindow(data, "w1hStartMs", "w1hCount", CODE_WINDOW_1H_MS, now);
+      let fail = readActiveWindow(data, "failStartMs", "failCount", CODE_FAIL_WINDOW_MS, now);
+
+      if (!legacyChecked) {
+        const [legacyFailSnap, legacy5mSnap, legacy1hSnap] = await Promise.all([
+          tx.get(legacyFailRef),
+          tx.get(legacy5mRef),
+          tx.get(legacy1hRef),
+        ]);
+        fail = mergeLegacyWindow(
+          fail,
+          legacyFailSnap.exists ? legacyFailSnap.data() : undefined,
+          CODE_FAIL_WINDOW_MS,
+          now
+        );
+        w5 = mergeLegacyWindow(
+          w5,
+          legacy5mSnap.exists ? legacy5mSnap.data() : undefined,
+          CODE_WINDOW_5M_MS,
+          now
+        );
+        w1h = mergeLegacyWindow(
+          w1h,
+          legacy1hSnap.exists ? legacy1hSnap.data() : undefined,
+          CODE_WINDOW_1H_MS,
+          now
+        );
+      }
+
+      let maxRetrySec = 0;
+      let blockedMessage = "";
+
+      if (fail.count >= CODE_FAIL_LIMIT) {
+        const retrySec = remainingSeconds(fail.startMs, CODE_FAIL_WINDOW_MS, now);
+        if (retrySec > maxRetrySec) {
+          maxRetrySec = retrySec;
+          blockedMessage =
+            "Too many invalid sky code attempts. Please wait a few minutes and try again.";
+        }
+      }
+      if (w5.count >= CODE_LIMIT_5M) {
+        const retrySec = remainingSeconds(w5.startMs, CODE_WINDOW_5M_MS, now);
+        if (retrySec > maxRetrySec) {
+          maxRetrySec = retrySec;
+          blockedMessage =
+            "Too many sky code lookups. Please wait a few minutes before trying again.";
+        }
+      }
+      if (w1h.count >= CODE_LIMIT_1H) {
+        const retrySec = remainingSeconds(w1h.startMs, CODE_WINDOW_1H_MS, now);
+        if (retrySec > maxRetrySec) {
+          maxRetrySec = retrySec;
+          blockedMessage = "Lookup limit reached for this hour. Please try again later.";
+        }
+      }
+
+      if (maxRetrySec > 0) {
         return {
           allowed: false,
-          retryAfterSec: Math.max(1, Math.ceil((start + windowMs - now) / 1000)),
-          reason: "Too many invalid sky code attempts. Please wait a few minutes and try again.",
+          retryAfterSec: maxRetrySec,
+          reason: blockedMessage,
         };
       }
-    }
-  } catch {
+
+      const nextW5: ActiveWindowState =
+        w5.count > 0 ? { startMs: w5.startMs, count: w5.count + 1 } : { startMs: now, count: 1 };
+      const nextW1h: ActiveWindowState =
+        w1h.count > 0 ? { startMs: w1h.startMs, count: w1h.count + 1 } : { startMs: now, count: 1 };
+
+      tx.set(consolidatedRef, {
+        w5StartMs: nextW5.startMs,
+        w5Count: nextW5.count,
+        w1hStartMs: nextW1h.startMs,
+        w1hCount: nextW1h.count,
+        failStartMs: fail.startMs,
+        failCount: fail.count,
+        legacyChecked: true,
+        expiresAt: Timestamp.fromMillis(
+          computeCodeDocExpiresAtMs(nextW5, nextW1h, fail, now)
+        ),
+        updatedAt: Timestamp.fromMillis(now),
+      });
+
+      return { allowed: true, retryAfterSec: 0 };
+    },
+    { maxAttempts: 12 }
+  );
+  } catch (err) {
+    if (err instanceof RateLimitUnavailableError) throw err;
     throw new RateLimitUnavailableError();
   }
-
-  return enforceRules([
-    {
-      scope: "code_ip_5m",
-      identifier: ip,
-      maxRequests: 12,
-      windowMs: 5 * 60_000,
-      message: "Too many sky code lookups. Please wait a few minutes before trying again.",
-    },
-    {
-      scope: "code_ip_1h",
-      identifier: ip,
-      maxRequests: 40,
-      windowMs: 60 * 60_000,
-      message: "Lookup limit reached for this hour. Please try again later.",
-    },
-  ]);
 }
 
 /**

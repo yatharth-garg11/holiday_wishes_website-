@@ -528,11 +528,20 @@ export function SkyExperience({ skyId }: SkyExperienceProps) {
       setRevealLoading(true);
 
       try {
-        const wish = await revealWish(sky, rocket.id, { demoUnlocked: demoMidnight });
+        const wish = await revealWish(sky, rocket.id, {
+          demoUnlocked: demoMidnight,
+          alreadyLit: rocket.lit,
+        });
         setRevealedWish(wish);
-        setRockets((prev) =>
-          prev.map((r) => (r.id === rocket.id ? { ...r, lit: true, litAtMs: Date.now() } : r))
-        );
+        if (!rocket.lit) {
+          setRockets((prev) =>
+            prev.map((r) =>
+              r.id === rocket.id && !r.lit
+                ? { ...r, lit: true, litAtMs: Date.now() }
+                : r
+            )
+          );
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : "";
         if (msg === "SEALED_BEFORE_MIDNIGHT" || msg.toLowerCase().includes("permission")) {
